@@ -1,5 +1,5 @@
 [versions]
-agp = "9.4.1"
+agp = "9.5.3"
 androidxMaterial3 = "1.5.0-alpha27"
 appUpdate = "2.1.0"
 coreSplashscreen = "1.2.0"
@@ -30,14 +30,14 @@ composeDesktopNative = "1.12.2-4"
 # Explicitly NOT compose.material3 (which tracks composeMultiplatform). The
 # desktop UI uses expressive APIs -- LoadingIndicator, ExperimentalMaterial3-
 # ExpressiveApi -- that only exist in the alpha line.
-composeMaterial3Mp = "1.12.0-alpha03"
+composeMaterial3Mp = "1.13.0-rc01"
 ksp = "2.3.12"
 lifecycleMp = "2.11.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxDateTime = "0.8.0"
 roomKmp = "2.8.5"
 sqliteBundled = "2.7.0"
-oshi = "7.6.1"
+oshi = "7.8.0"
 jna = "5.19.1"
 slf4jSimple = "2.0.20"
 
