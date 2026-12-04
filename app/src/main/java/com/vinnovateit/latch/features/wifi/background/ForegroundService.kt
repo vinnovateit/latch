@@ -90,6 +90,8 @@ class ForegroundService : Service(), ForegroundController {
             stopSelf()
             return
         }
+        // Running again, so the notice that auto-login stopped no longer applies.
+        manager.cancel(AUTO_LOGIN_STOPPED_NOTIFICATION_ID)
 
         serviceScope.launch {
             delay(5L * 60L * 60L * 1000L + 45L * 60L * 1000L) // 5 hours 45 mins
@@ -158,7 +160,7 @@ class ForegroundService : Service(), ForegroundController {
     /**
      * Android caps how long this service type may run, and it cannot restart
      * itself from the background afterwards. Opening the app starts it again,
-     * and onCreate's cancelAll() clears this notice when that happens.
+     * and onCreate clears this notice once the service is back in the foreground.
      */
     private fun notifyAutoLoginStopped() {
         if (!SettingsManager.autoLogin.value) return
