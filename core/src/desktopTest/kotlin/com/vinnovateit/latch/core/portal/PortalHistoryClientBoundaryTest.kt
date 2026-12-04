@@ -1,5 +1,7 @@
 package com.vinnovateit.latch.core.portal
 
+import com.vinnovateit.latch.core.mp.JHttpConnection
+import com.vinnovateit.latch.core.mp.JUrl
 import com.vinnovateit.latch.core.platform.HttpTransport
 import com.vinnovateit.latch.core.platform.NetworkHandle
 import com.vinnovateit.latch.core.platform.NoOpLogger
@@ -20,11 +22,16 @@ private const val PORTAL_FORM = """<form name="chooseAuthForm" action="/registra
 
 class PortalHistoryClientBoundaryTest {
 
-    private class Reply(val code: Int = 200, val body: String = "", val location: String? = null)
+    private class Reply(
+        val code: Int = 200,
+        val body: String = "",
+        val location: String? = null,
+        val cookie: String? = "JSESSIONID=abc; path=/",
+    )
 
     private class Sent(val url: URL, val conn: ScriptedConnection)
 
-    private class ScriptedConnection(url: URL, private val reply: Reply, private val cookie: String?) : HttpURLConnection(url) {
+    private class ScriptedConnection(url: URL, private val reply: Reply) : HttpURLConnection(url) {
         val sentBody = ByteArrayOutputStream()
         val sentCookie: String? get() = getRequestProperty("Cookie")
         override fun connect() {}
@@ -34,7 +41,7 @@ class PortalHistoryClientBoundaryTest {
         override fun getInputStream(): InputStream = ByteArrayInputStream(reply.body.toByteArray())
         override fun getResponseCode() = reply.code
         override fun getHeaderField(name: String?): String? = when {
-            name.equals("Set-Cookie", ignoreCase = true) -> cookie
+            name.equals("Set-Cookie", ignoreCase = true) -> reply.cookie
             name.equals("Location", ignoreCase = true) -> reply.location
             else -> null
         }
@@ -42,10 +49,14 @@ class PortalHistoryClientBoundaryTest {
 
     private class Portal(val route: (URL) -> Reply) : HttpTransport {
         val sent = mutableListOf<Sent>()
-        override fun open(url: URL, handle: NetworkHandle?): HttpURLConnection =
-            ScriptedConnection(url, route(url), "JSESSIONID=abc; path=/").also { sent += Sent(url, it) }
+        override fun open(url: JUrl, handle: NetworkHandle?): JHttpConnection {
+            val target = URL(url.toString())
+            val connection = ScriptedConnection(target, route(target))
+            sent += Sent(target, connection)
+            return JHttpConnection(connection)
+        }
 
-        val passwordSentTo get() = sent.filter { "loginPassword" in it.conn.sentBody.toString() }.map { it.url.host }
+        val passwordSentTo get() = sent.filter { "loginPassword" in it.conn.sentBody.toString() }.map { it.url }
     }
 
     private fun fetch(portal: Portal) = PortalHistoryClient(portal, NoOpLogger).fetchHistory("24BDS0155", "secret")
@@ -56,7 +67,7 @@ class PortalHistoryClientBoundaryTest {
 
         assertTrue(fetch(portal).isSuccess)
 
-        assertEquals(listOf(HOST), portal.passwordSentTo)
+        assertEquals(listOf(HOST), portal.passwordSentTo.map { it.host })
     }
 
     @Test
@@ -71,15 +82,6 @@ class PortalHistoryClientBoundaryTest {
     @Test
     fun `a page with no login form gets nothing`() {
         val portal = Portal { Reply(body = "<html>Welcome to the hotel router</html>") }
-
-        assertTrue(fetch(portal).isFailure)
-
-        assertEquals(emptyList(), portal.passwordSentTo)
-    }
-
-    @Test
-    fun `a first page that is not a plain 200 gets nothing`() {
-        val portal = Portal { Reply(code = 302, body = PORTAL_FORM, location = "http://attacker.example/") }
 
         assertTrue(fetch(portal).isFailure)
 
@@ -130,14 +132,24 @@ class PortalHistoryClientBoundaryTest {
     }
 
     @Test
-    fun `form actions resolve against the portal page`() {
-        val page = URL("http://$HOST/registration/Main.jsp?wispId=1")
+    fun `a first page that is not a plain 200 gets nothing`() {
+        val portal = Portal { Reply(code = 302, body = PORTAL_FORM, location = "http://attacker.example/") }
 
-        assertEquals("http://$HOST/registration/chooseAuth.do", loginFormAction("""action="chooseAuth.do"""", page).toString())
-        assertEquals("http://$HOST/x/chooseAuth.do", loginFormAction("""action="http://$HOST/x/chooseAuth.do"""", page).toString())
-        assertNull(loginFormAction("""action="https://$HOST/chooseAuth.do"""", page), "a different scheme is a different site")
-        assertNull(loginFormAction("""action="http://$HOST:8080/chooseAuth.do"""", page), "so is a different port")
-        assertNull(loginFormAction("""action="//attacker.example/chooseAuth.do"""", page))
-        assertNull(loginFormAction("""action="http://$HOST@attacker.example/chooseAuth.do"""", page))
+        assertTrue(fetch(portal).isFailure)
+
+        assertEquals(emptyList(), portal.passwordSentTo)
+    }
+
+    @Test
+    fun `form actions resolve against the portal page`() {
+        val page = "/registration/Main.jsp?wispId=1"
+        fun action(value: String) = loginFormAction("""<form action="$value"></form>""", page, HOST)
+
+        assertEquals("/registration/chooseAuth.do", action("chooseAuth.do"))
+        assertEquals("/x/chooseAuth.do", action("http://$HOST/x/chooseAuth.do"))
+        assertNull(action("https://$HOST/chooseAuth.do"), "a different scheme is a different site")
+        assertNull(action("http://$HOST:8080/chooseAuth.do"), "so is a different port")
+        assertNull(action("//attacker.example/chooseAuth.do"))
+        assertNull(action("http://$HOST@attacker.example/chooseAuth.do"))
     }
 }
