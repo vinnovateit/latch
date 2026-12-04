@@ -1,6 +1,5 @@
 package com.vinnovateit.latch.core.wifi
 
-import com.vinnovateit.latch.core.platform.WifiPlatform
 import com.vinnovateit.latch.core.settings.SettingsManager
 
 /**
@@ -13,33 +12,12 @@ import com.vinnovateit.latch.core.settings.SettingsManager
  * null SSID has always meant "don't block" (see WifiPlatform.requiresKnownSsid);
  * a platform that cannot vouch for the network passes false, and then only a
  * positively identified campus SSID qualifies.
+ *
+ * A blank allowed-network entry names no network and is skipped: every SSID
+ * contains the empty string, so an empty entry would let any network through.
  */
 fun isVitCampusSsid(ssid: String?, unknownIsCampus: Boolean = true): Boolean {
     val clean = ssid?.trim()?.removeSurrounding("\"")?.takeIf { it.isNotEmpty() } ?: return unknownIsCampus
-    return namesNetwork(clean, "VIT") || SettingsManager.allowedSsids.value.any { namesNetwork(clean, it) }
+    return clean.contains("VIT", ignoreCase = true) ||
+        SettingsManager.allowedSsids.value.any { it.isNotBlank() && clean.contains(it, ignoreCase = true) }
 }
-
-/**
- * Whether [entry] appears in [ssid] as a name of its own.
- *
- * A letter or digit before it, or a letter after it, makes it part of a longer
- * word: INVITE, ACTIVITY, VITAMIN. Digits after it are a band suffix, as in
- * VIT5 and VIT2.4G, and punctuation or a space around it is a separator, as in
- * G-VIT 5.
- */
-private fun namesNetwork(ssid: String, entry: String): Boolean {
-    val name = entry.trim()
-    if (name.isEmpty()) return false
-    return Regex("(?<![A-Z0-9])${Regex.escape(name)}(?![A-Z])", RegexOption.IGNORE_CASE).containsMatchIn(ssid)
-}
-
-/**
- * Whether this is positively a campus Wi-Fi network, for requests outside the
- * engine's login that carry the saved password.
- *
- * Stricter than the login gate on purpose: an unreadable name never qualifies,
- * on any platform, because these requests are optional and have no portal
- * redirect to confirm the network with.
- */
-fun isKnownCampusNetwork(wifi: WifiPlatform): Boolean =
-    wifi.activeHandle() != null && isVitCampusSsid(wifi.currentSsid(), unknownIsCampus = false)
