@@ -253,22 +253,23 @@ class PortalSessionRepositoryTest {
         var returnHtml = "<table>$morning</table>"
 
         val dynamicTransport = object : HttpTransport {
-            override fun open(url: URL, handle: com.vinnovateit.latch.core.platform.NetworkHandle?): HttpURLConnection {
-                return object : HttpURLConnection(url) {
+            override fun open(url: JUrl, handle: com.vinnovateit.latch.core.platform.NetworkHandle?): JHttpConnection {
+                val target = url.toString()
+                return JHttpConnection(object : HttpURLConnection(URL(target)) {
                     override fun connect() {}
                     override fun disconnect() {}
                     override fun usingProxy(): Boolean = false
                     override fun getInputStream(): InputStream {
                         val html = when {
-                            "Main.jsp" in url.toString() -> """<form name="chooseAuthForm" action="/registration/chooseAuth.do"></form>"""
-                            "CustomerSessionHistory.jsp" in url.toString() -> returnHtml
+                            "Main.jsp" in target -> """<form name="chooseAuthForm" action="/registration/chooseAuth.do"></form>"""
+                            "CustomerSessionHistory.jsp" in target -> returnHtml
                             else -> "OK"
                         }
                         return ByteArrayInputStream(html.toByteArray())
                     }
                     override fun getOutputStream() = java.io.ByteArrayOutputStream()
                     override fun getResponseCode() = 200
-                }
+                })
             }
         }
 
