@@ -91,6 +91,10 @@ object PortalHistoryParser {
             "dd-MM-yyyy HH:mm:ss",
             "yyyy-MM-dd HH:mm:ss"
         )
+        // KSimpleDateFormat takes only a match of the whole string and refuses
+        // an impossible date. java.text's lenient parsing did neither: it rolled
+        // an impossible date over into a real one, and let the dd-MM-yyyy
+        // pattern take a yyyy-MM-dd date as day 2024 of the year 15.
         for (pattern in formats) {
             try {
                 val sdf = SimpleDateFormat(pattern, Locale.US)
