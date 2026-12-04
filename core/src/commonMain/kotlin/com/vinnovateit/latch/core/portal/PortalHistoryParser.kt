@@ -1,10 +1,9 @@
 package com.vinnovateit.latch.core.portal
 
 import com.vinnovateit.latch.core.model.PortalSessionRecord
-import java.text.ParsePosition
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.regex.Pattern
+import com.vinnovateit.latch.core.mp.KSimpleDateFormat as SimpleDateFormat
+import com.vinnovateit.latch.core.mp.KLocale as Locale
+import com.vinnovateit.latch.core.mp.KPattern as Pattern
 
 object PortalHistoryParser {
     private val ROW_PATTERN = Pattern.compile(
@@ -92,14 +91,16 @@ object PortalHistoryParser {
             "dd-MM-yyyy HH:mm:ss",
             "yyyy-MM-dd HH:mm:ss"
         )
-        // Strict, and only a match that reads the whole string. Lenient parsing
-        // rolled an impossible date over into a real one, and let the dd-MM-yyyy
+        // KSimpleDateFormat takes only a match of the whole string and refuses
+        // an impossible date. java.text's lenient parsing did neither: it rolled
+        // an impossible date over into a real one, and let the dd-MM-yyyy
         // pattern take a yyyy-MM-dd date as day 2024 of the year 15.
         for (pattern in formats) {
-            val sdf = SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
-            val position = ParsePosition(0)
-            val date = sdf.parse(trimmed, position)
-            if (date != null && position.index == trimmed.length) return date.time
+            try {
+                val sdf = SimpleDateFormat(pattern, Locale.US)
+                val date = sdf.parse(trimmed)
+                if (date != null) return date.time
+            } catch (_: Exception) {}
         }
         return 0L
     }
