@@ -646,6 +646,16 @@ class LatchEngine(
                 return false
             }
 
+            // Not a wrong login: the account already has as many sessions as
+            // the portal allows. That clears once another device logs out,
+            // so unlike a refusal it does not stop automatic logins: the next
+            // automatic check sends the login again.
+            if (result == LoginResult.SessionLimit) {
+                logger.w(TAG, "[ConnectAnalysis] Portal session limit reached; will try again on the next check.")
+                failCheck(ConnectionStatus.Reason.SessionLimitReached, preserveSessionOnFailure)
+                return false
+            }
+
             if (result != LoginResult.Success) {
                 logger.w(TAG, "[ConnectAnalysis] Login failed; not entering revalidation.")
                 failCheck(ConnectionStatus.Reason.LoginFailed, preserveSessionOnFailure)

@@ -39,6 +39,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
 private const val REFUSAL_PAGE = "<html>Invalid password</html>"
+private const val SESSION_LIMIT_PAGE = "<html>Login failed: max session limit reached</html>"
 
 /**
  * Regression test: failed login must not enter revalidation.
@@ -136,6 +137,33 @@ class LatchEngineLoginFailureTest {
         assertEquals(2, transport.loginAttempts)
     }
 
+    @Test
+    fun `a session limit page is reported apart from a refused login`() = withEngine(
+        portalResponse = 302,
+        loginResponse = 200,
+        loginBody = SESSION_LIMIT_PAGE,
+    ) { engine, transport ->
+        engine.submitAndAwait(LatchCommand.CheckAndLogin, 10_000)
+
+        assertEquals(1, transport.loginAttempts)
+        assertEquals(ConnectionStatus.Failed(ConnectionStatus.Reason.SessionLimitReached), engine.status.value)
+        assertEquals(emptyList(), notifications, "a session limit is not a wrong password")
+    }
+
+    @Test
+    fun `a session limit does not stop automatic logins`() = withEngine(
+        portalResponse = 302,
+        loginResponse = 200,
+        loginBody = SESSION_LIMIT_PAGE,
+    ) { engine, transport ->
+        engine.submitAndAwait(LatchCommand.CheckAndLogin, 10_000)
+
+        reconnect(transport, engine)
+
+        assertEquals(2, transport.loginAttempts, "the login is sent again once the limit may have cleared")
+        assertEquals(ConnectionStatus.Failed(ConnectionStatus.Reason.SessionLimitReached), engine.status.value)
+    }
+
     private suspend fun reconnect(transport: LoginFailTransport, engine: LatchEngine) {
         val probesBefore = transport.probes
         wifi.events.subscriptionCount.first { it > 0 }
@@ -214,7 +242,7 @@ private class LoginFailTransport(
                 }
                 if (urlStr.contains("authlogin")) {
                     loginAttempts++
-                    if (loginResponse == 200 && loginBody != REFUSAL_PAGE) loggedIn.set(true)
+                    if (loginResponse == 200 && "access granted" in loginBody) loggedIn.set(true)
                     return loginResponse
                 }
                 return 200
