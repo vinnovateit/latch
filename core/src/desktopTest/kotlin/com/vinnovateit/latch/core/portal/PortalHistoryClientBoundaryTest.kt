@@ -89,6 +89,69 @@ class PortalHistoryClientBoundaryTest {
     }
 
     @Test
+    fun `a login page that redirects off the portal gets nothing`() {
+        val portal = Portal { url ->
+            if (url.host == HOST) Reply(code = 302, location = "http://attacker.example/login") else Reply(body = PORTAL_FORM)
+        }
+
+        assertTrue(fetch(portal).isFailure)
+
+        assertEquals(emptyList(), portal.passwordSentTo)
+        assertFalse(portal.sent.any { it.url.host == "attacker.example" }, "the request must not leave the portal")
+    }
+
+    @Test
+    fun `a login page that redirects within the portal is followed`() {
+        val portal = Portal { url ->
+            when {
+                url.path == "/registration/Main.jsp" ->
+                    Reply(code = 302, location = "/registration/Main.jsp;jsessionid=xyz?wispId=1", cookie = "JSESSIONID=xyz; path=/")
+                "Main.jsp;jsessionid=xyz" in url.path -> Reply(body = PORTAL_FORM, cookie = null)
+                else -> Reply(cookie = null)
+            }
+        }
+
+        assertTrue(fetch(portal).isSuccess)
+
+        val loginPage = portal.sent[1]
+        assertEquals("/registration/Main.jsp;jsessionid=xyz", loginPage.url.path)
+        assertEquals("JSESSIONID=xyz", loginPage.conn.sentCookie, "the cookie set by the redirect goes with it")
+        val login = portal.sent.single { "loginPassword" in it.conn.sentBody.toString() }
+        assertEquals(HOST, login.url.host)
+        assertEquals("JSESSIONID=xyz", login.conn.sentCookie)
+    }
+
+    @Test
+    fun `a login form on another path of the portal still gets the password`() {
+        val form = """
+            <form method="post" action="../portal/login.do;jsessionid=def?lang=en">
+              <input name="loginUserId"><input type="password" name="loginPassword">
+            </form>
+        """
+        val portal = Portal { url -> if ("Main.jsp" in url.path) Reply(body = form) else Reply() }
+
+        assertTrue(fetch(portal).isSuccess)
+
+        assertEquals(listOf("http://$HOST/portal/login.do;jsessionid=def?lang=en"), portal.passwordSentTo.map { it.toString() })
+    }
+
+    @Test
+    fun `the login form is found among other forms`() {
+        val page = """
+            <form name="search" action="http://elsewhere.example/search"><input name="q"></form>
+            <form name="chooseAuthForm" action="https://$HOST/registration/chooseAuth.do"></form>
+            <form name="chooseAuthForm" action="/registration/chooseAuth.do"></form>
+        """
+        assertNull(loginFormAction(page, "/registration/Main.jsp", HOST), "the first login form decides, and it leaves the portal")
+
+        val fine = """
+            <form name="search" action="http://elsewhere.example/search"><input name="q"></form>
+            <FORM NAME='chooseAuthForm' ACTION='chooseAuth.do?a=1&amp;b=2'></FORM>
+        """
+        assertEquals("/registration/chooseAuth.do?a=1&b=2", loginFormAction(fine, "/registration/Main.jsp", HOST))
+    }
+
+    @Test
     fun `a redirect off the portal is refused and never receives the session cookie`() {
         val portal = Portal { url ->
             when {
@@ -108,7 +171,7 @@ class PortalHistoryClientBoundaryTest {
         val portal = Portal { url ->
             when {
                 "Main.jsp" in url.path -> Reply(body = PORTAL_FORM)
-                "customerSessionHistory" in url.path -> Reply(code = 302, location = "/registration/moved")
+                "customerSessionHistory" in url.path -> Reply(code = 302, location = "/registration/moved", cookie = "lang=en; path=/")
                 else -> Reply()
             }
         }
@@ -116,8 +179,25 @@ class PortalHistoryClientBoundaryTest {
         assertTrue(fetch(portal).isSuccess)
 
         val moved = portal.sent.single { url -> url.url.path == "/registration/moved" }
-        assertEquals("JSESSIONID=abc", moved.conn.sentCookie)
+        assertEquals("JSESSIONID=abc", moved.conn.sentCookie, "another cookie must not replace the session")
         assertEquals("GET", moved.conn.requestMethod)
+    }
+
+    @Test
+    fun `a 307 within the portal repeats the history query`() {
+        val portal = Portal { url ->
+            when {
+                "Main.jsp" in url.path -> Reply(body = PORTAL_FORM)
+                "customerSessionHistory" in url.path -> Reply(code = 307, location = "http://$HOST:80/registration/v2/history.do")
+                else -> Reply()
+            }
+        }
+
+        assertTrue(fetch(portal).isSuccess)
+
+        val moved = portal.sent.single { it.url.path == "/registration/v2/history.do" }
+        assertEquals("POST", moved.conn.requestMethod)
+        assertTrue("customStartYear=" in moved.conn.sentBody.toString())
     }
 
     @Test
@@ -132,24 +212,28 @@ class PortalHistoryClientBoundaryTest {
     }
 
     @Test
-    fun `a first page that is not a plain 200 gets nothing`() {
-        val portal = Portal { Reply(code = 302, body = PORTAL_FORM, location = "http://attacker.example/") }
+    fun `links and redirects resolve to paths on the portal only`() {
+        val page = "/registration/Main.jsp;jsessionid=abc?wispId=1"
 
-        assertTrue(fetch(portal).isFailure)
+        assertEquals("/registration/chooseAuth.do", resolveOnPortal("chooseAuth.do", page, HOST))
+        assertEquals("/registration/chooseAuth.do;jsessionid=abc", resolveOnPortal(" chooseAuth.do;jsessionid=abc ", page, HOST))
+        assertEquals("/x/chooseAuth.do", resolveOnPortal("http://$HOST/x/chooseAuth.do", page, HOST))
+        assertEquals("/x", resolveOnPortal("HTTP://$HOST:80/x#top", page, HOST))
+        assertEquals("/?a=b", resolveOnPortal("http://$HOST?a=b", page, HOST))
+        assertEquals("/x", resolveOnPortal("//$HOST/x", page, HOST))
+        assertEquals("/other/page.do?x=1", resolveOnPortal("../other/page.do?x=1", page, HOST))
+        assertEquals("/registration/Main.jsp;jsessionid=abc?lang=en", resolveOnPortal("?lang=en", page, HOST))
+        assertEquals(page, resolveOnPortal("", page, HOST))
 
-        assertEquals(emptyList(), portal.passwordSentTo)
-    }
-
-    @Test
-    fun `form actions resolve against the portal page`() {
-        val page = "/registration/Main.jsp?wispId=1"
-        fun action(value: String) = loginFormAction("""<form action="$value"></form>""", page, HOST)
-
-        assertEquals("/registration/chooseAuth.do", action("chooseAuth.do"))
-        assertEquals("/x/chooseAuth.do", action("http://$HOST/x/chooseAuth.do"))
-        assertNull(action("https://$HOST/chooseAuth.do"), "a different scheme is a different site")
-        assertNull(action("http://$HOST:8080/chooseAuth.do"), "so is a different port")
-        assertNull(action("//attacker.example/chooseAuth.do"))
-        assertNull(action("http://$HOST@attacker.example/chooseAuth.do"))
+        assertNull(resolveOnPortal("https://$HOST/chooseAuth.do", page, HOST), "a different scheme is a different site")
+        assertNull(resolveOnPortal("http://$HOST:8080/chooseAuth.do", page, HOST), "so is a different port")
+        assertNull(resolveOnPortal("//attacker.example/chooseAuth.do", page, HOST))
+        assertNull(resolveOnPortal("http://attacker.example/$HOST/chooseAuth.do", page, HOST))
+        assertNull(resolveOnPortal("http://$HOST.attacker.example/chooseAuth.do", page, HOST))
+        assertNull(resolveOnPortal("http://$HOST@attacker.example/chooseAuth.do", page, HOST))
+        assertNull(resolveOnPortal("http://attacker.example\\@$HOST/chooseAuth.do", page, HOST))
+        assertNull(resolveOnPortal("http:/x", page, HOST))
+        assertNull(resolveOnPortal("javascript:alert(1)", page, HOST))
+        assertNull(resolveOnPortal("/x\nHost: attacker.example", page, HOST))
     }
 }

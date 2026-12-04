@@ -18,8 +18,8 @@ import com.vinnovateit.latch.core.mp.useStream
 import com.vinnovateit.latch.core.mp.useWriter
 import com.vinnovateit.latch.core.wifi.MAX_HISTORY_PAGE_BYTES
 import com.vinnovateit.latch.core.wifi.MAX_PORTAL_PAGE_BYTES
-import com.vinnovateit.latch.core.wifi.readTextUpTo
 import com.vinnovateit.latch.core.wifi.readUpTo
+import com.vinnovateit.latch.core.wifi.readWholeTextUpTo
 
 class PortalHistoryClient(
     private val transport: HttpTransport,
@@ -33,7 +33,7 @@ class PortalHistoryClient(
         // every fetch time out and parse an empty body.
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 60_000
-        private const val MAX_REDIRECTS = 3
+        private const val MAX_REDIRECTS = 5
     }
 
     internal data class DateFilter(
@@ -141,28 +141,17 @@ class PortalHistoryClient(
         host: String = DEFAULT_PORTAL_HOST
     ): Result<List<PortalSessionRecord>> {
         return try {
+            // Step 1: the login page, for a session cookie and the form's action.
+            // It may redirect within the portal, for example to add a jsessionid.
             val mainPath = "/registration/Main.jsp?wispId=1"
-            val mainUrl = JUrl("http://$host$mainPath")
-            logger.d(TAG, "Requesting portal history URL: $mainUrl")
-            val conn1 = openFor(mainUrl, handle)
-            conn1.connectTimeout = CONNECT_TIMEOUT_MS
-            conn1.readTimeout = READ_TIMEOUT_MS
-            conn1.instanceFollowRedirects = false
-            conn1.setRequestProperty("User-Agent", "Mozilla/5.0 (Android)")
-
-            val responseCode1 = conn1.responseCode
-            logger.d(TAG, "Response code: $responseCode1")
-            if (responseCode1 != 200) {
-                return Result.failure(MPIOException("The portal did not serve its login page (HTTP $responseCode1)"))
-            }
-            val mainHtml = conn1.inputStream?.useStream { it.readTextUpTo(MAX_PORTAL_PAGE_BYTES) }.orEmpty()
-            val setCookieHeader = conn1.getHeaderField("Set-Cookie")
-            var cookie = setCookieHeader?.substringBefore(";") ?: ""
+            logger.d(TAG, "Requesting portal history URL: http://$host$mainPath")
+            val main = readPortalPage(host, handle, mainPath, cookie = "", postBody = null)
+            var cookie = main.cookie
 
             // Only the portal's own login form gets the credentials. Any other
             // page reachable at this address -- another network's router, say --
             // has no such form, or one that posts somewhere else.
-            val loginPath = loginFormAction(mainHtml, mainPath, host)
+            val loginPath = loginFormAction(main.html, main.path, host)
                 ?: return Result.failure(MPIOException("The page at the portal address is not the portal's login form"))
             val loginUrl = JUrl("http://$host$loginPath")
 
@@ -211,7 +200,9 @@ class PortalHistoryClient(
 
             val filterPath = "/registration/customerSessionHistory.do"
             logger.d(TAG, "Requesting portal history URL: http://$host$filterPath")
-            var historyHtml = readPortalPage(host, handle, filterPath, cookie, filterPostData)
+            val history = readPortalPage(host, handle, filterPath, cookie, filterPostData)
+            cookie = history.cookie
+            var historyHtml = history.html
             logger.d(TAG, "historyHtmlLen=${historyHtml.length} dateFilter=${dateFilter}")
             var records = PortalHistoryParser.parse(historyHtml)
             logger.d(TAG, "Parsed ${records.size} records from ${historyHtml.length} chars")
@@ -220,7 +211,7 @@ class PortalHistoryClient(
             if (records.isEmpty()) {
                 val fallbackPath = "/registration/main.do?content_key=%2FCustomerSessionHistory.jsp"
                 logger.d(TAG, "Requesting portal history URL: http://$host$fallbackPath")
-                historyHtml = readPortalPage(host, handle, fallbackPath, cookie, postBody = null)
+                historyHtml = readPortalPage(host, handle, fallbackPath, cookie, postBody = null).html
                 records = PortalHistoryParser.parse(historyHtml)
                 logger.d(TAG, "Parsed ${records.size} records")
             }
@@ -232,9 +223,15 @@ class PortalHistoryClient(
         }
     }
 
+    /** A page read by [readPortalPage]: where it ended up, its text, and the session cookie after it. */
+    private class PortalPage(val path: String, val html: String, val cookie: String)
+
     /**
-     * Reads a logged-in page, following redirects by hand so that one leaving
-     * the portal is refused instead of being sent the session cookie.
+     * GETs [path] on the portal, or POSTs [postBody] to it, following redirects
+     * by hand. A redirect may go anywhere on http://[host]: the portal is free
+     * to move its pages or add a jsessionid to a path. One that leaves the
+     * portal is refused before anything, the session cookie included, is sent
+     * there. Credentials never go through here.
      */
     private fun readPortalPage(
         host: String,
@@ -242,16 +239,17 @@ class PortalHistoryClient(
         path: String,
         cookie: String,
         postBody: String?,
-    ): String {
+    ): PortalPage {
         var current = path
         var body = postBody
+        var session = cookie
         repeat(MAX_REDIRECTS + 1) {
             val connection = openFor(JUrl("http://$host$current"), handle)
             connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
             connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android)")
-            if (cookie.isNotEmpty()) connection.setRequestProperty("Cookie", cookie)
+            if (session.isNotEmpty()) connection.setRequestProperty("Cookie", session)
             val sending = body
             if (sending != null) {
                 connection.requestMethod = "POST"
@@ -264,28 +262,65 @@ class PortalHistoryClient(
 
             val code = connection.responseCode
             logger.d(TAG, "Response code: $code")
-            if (code !in 300..399) {
-                val stream = connection.inputStream ?: throw MPIOException("The portal answered HTTP $code")
-                return stream.useStream { it.readTextUpTo(MAX_HISTORY_PAGE_BYTES) }
+            // A redirect can be what starts the session, or renews it. Some other
+            // cookie set on the way must not take the session cookie's place.
+            val setCookie = connection.getHeaderField("Set-Cookie")?.substringBefore(";").orEmpty()
+            if (setCookie.isNotEmpty() && (session.isEmpty() || setCookie.substringBefore('=') == session.substringBefore('='))) {
+                session = setCookie
             }
-
-            val location = connection.getHeaderField("Location") ?: throw MPIOException("Redirect without a Location")
-            current = resolveOnPortal(location, current, host)
-                ?: throw MPIOException("The portal redirected away from its own address")
-            body = null
+            when (code) {
+                in 200..299 -> {
+                    val html = connection.inputStream?.useStream { it.readWholeTextUpTo(MAX_HISTORY_PAGE_BYTES) }.orEmpty()
+                    return PortalPage(current, html, session)
+                }
+                301, 302, 303, 307, 308 -> {
+                    val location = connection.getHeaderField("Location")
+                        ?: throw MPIOException("The portal redirected without a Location")
+                    current = resolveOnPortal(location, current, host)
+                        ?: throw MPIOException("The portal redirected away from its own address")
+                    // Session ids in the path stay out of the log.
+                    logger.d(TAG, "Following a redirect within the portal to ${current.substringBefore(';').substringBefore('?')}")
+                    // As browsers do: 307 and 308 repeat the request, the rest become a GET.
+                    if (code != 307 && code != 308) body = null
+                }
+                else -> throw MPIOException("The portal answered HTTP $code")
+            }
         }
         throw MPIOException("Too many redirects from the portal")
     }
 }
 
+private val FORM_TAG = Regex("<form\\b([^>]*)>", RegexOption.IGNORE_CASE)
+private val FORM_END = Regex("</form\\s*>", RegexOption.IGNORE_CASE)
+private val ACTION_ATTRIBUTE = Regex("(?:^|\\s)action\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+))", RegexOption.IGNORE_CASE)
+private val LOGIN_FORM_NAME = Regex("(?:^|\\s)name\\s*=\\s*[\"']?chooseAuthForm\\b", RegexOption.IGNORE_CASE)
+private val PASSWORD_FIELD = Regex("\\bname\\s*=\\s*[\"']?loginPassword\\b", RegexOption.IGNORE_CASE)
 private val URL_SCHEME = Regex("^([A-Za-z][A-Za-z0-9+.-]*):")
 
-/** Where the login form at [page] posts to, as a path on [host], or null if it has none or it posts off the portal. */
+/**
+ * Where the portal's login form on the page at [page] posts, as a path on
+ * [host]. Null if the page has no such form or the form posts off the portal.
+ *
+ * The form is known by what it is rather than where it posts: it is named
+ * chooseAuthForm, posts to chooseAuth.do, or has the loginPassword field the
+ * password goes in. Where it posts may then be any path on the portal.
+ */
 internal fun loginFormAction(html: String, page: String, host: String): String? {
-    // The action may carry ;jsessionid=
-    val action = Regex("action=[\"']([^\"']*chooseAuth\\.do[^\"']*)[\"']", RegexOption.IGNORE_CASE)
-        .find(html)?.groupValues?.get(1) ?: return null
-    return resolveOnPortal(action, page, host)
+    for (form in FORM_TAG.findAll(html)) {
+        val attributes = form.groupValues[1]
+        val start = form.range.last + 1
+        val end = listOfNotNull(FORM_END.find(html, start), FORM_TAG.find(html, start)).minOfOrNull { it.range.first } ?: html.length
+        val content = html.substring(start, end)
+        // A form with no action posts back to its own page.
+        val action = ACTION_ATTRIBUTE.find(attributes)?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }
+            ?.replace("&amp;", "&")
+            .orEmpty()
+        val isLoginForm = LOGIN_FORM_NAME.containsMatchIn(attributes) ||
+            action.contains("chooseAuth.do", ignoreCase = true) ||
+            PASSWORD_FIELD.containsMatchIn(content)
+        if (isLoginForm) return resolveOnPortal(action, page, host)
+    }
+    return null
 }
 
 /**
