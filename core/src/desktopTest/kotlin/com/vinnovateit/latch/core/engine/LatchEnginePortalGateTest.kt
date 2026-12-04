@@ -6,6 +6,8 @@ import com.vinnovateit.latch.core.platform.BuildInfo
 import com.vinnovateit.latch.core.platform.ByteCounterSource
 import com.vinnovateit.latch.core.platform.ByteCounts
 import com.vinnovateit.latch.core.platform.CredentialStore
+import com.vinnovateit.latch.core.mp.JHttpConnection
+import com.vinnovateit.latch.core.mp.JUrl
 import com.vinnovateit.latch.core.platform.HttpTransport
 import com.vinnovateit.latch.core.platform.InMemoryKeyValueStore
 import com.vinnovateit.latch.core.platform.KeyValueStore
@@ -115,15 +117,50 @@ class LatchEnginePortalGateTest {
     fun `without a sleep a Pronto redirect still waits for three failed health checks`() =
         assertProbesBeforeRelogin(sleep = false, expected = 4)
 
+    @Test
+    fun `probe timeout without gateway answer reports LoginFailed on campus Wi-Fi`() =
+        withEngine(
+            PortalScript(probeNetworkError = true, gatewayNetworkError = true),
+            ssid = "VIT-Hostel",
+        ) { engine, portal ->
+            engine.submitAndAwait(LatchCommand.CheckAndLogin, 10_000)
+
+            assertEquals(emptyList(), portal.logins)
+            assertFailed(engine, ConnectionStatus.Reason.LoginFailed)
+        }
+
+    @Test
+    fun `probe error without gateway answer reports NotOnWifi when Wi-Fi disconnects`() =
+        withEngine(
+            PortalScript(probeNetworkError = true, gatewayNetworkError = true),
+            ssid = null,
+            wifiConnected = false,
+        ) { engine, portal ->
+            engine.submitAndAwait(LatchCommand.CheckAndLogin, 10_000)
+
+            assertEquals(emptyList(), portal.logins)
+            assertFailed(engine, ConnectionStatus.Reason.NotOnWifi)
+        }
+
     /**
      * Latches, ends the session at the portal, then counts the redirected
      * probes until the next login: the health checks plus the probe of the
      * re-login itself.
      */
     private fun assertProbesBeforeRelogin(sleep: Boolean, expected: Int) {
+        val intervalMs = 150L
+        // The engine reads the wall clock once per health check to spot a
+        // sleep. On a busy CI machine a real clock can run one interval late
+        // and look like one, which skips the three-strike wait. This clock moves
+        // exactly one interval per read; only the simulated sleep jumps it.
+        val ticks = AtomicLong(0)
         val clockOffset = AtomicLong(0)
         val script = PortalScript()
-        withEngine(script, healthCheckIntervalMs = 150, wallClock = { System.currentTimeMillis() + clockOffset.get() }) { engine, portal ->
+        withEngine(
+            script,
+            healthCheckIntervalMs = intervalMs,
+            wallClock = { ticks.addAndGet(intervalMs) + clockOffset.get() },
+        ) { engine, portal ->
             engine.submitAndAwait(LatchCommand.CheckAndLogin, 10_000)
             assertTrue(engine.isLatched.value)
 
@@ -152,6 +189,7 @@ class LatchEnginePortalGateTest {
     private fun withEngine(
         script: PortalScript,
         ssid: String? = "VIT-Hostel",
+        wifiConnected: Boolean = true,
         healthCheckIntervalMs: Long = 60_000,
         wallClock: () -> Long = System::currentTimeMillis,
         block: suspend (LatchEngine, PortalScript) -> Unit,
@@ -163,7 +201,7 @@ class LatchEnginePortalGateTest {
         SettingsManager.initialize(InMemoryKeyValueStore())
         SettingsManager.setAutoLogin(true)
         val engine = LatchEngine(
-            platform = GatePlatform(GateWifi(ssid), script),
+            platform = GatePlatform(GateWifi(ssid, wifiConnected), script),
             sessions = SessionRepository(database.statsDao(), ThroughputMonitor(GateNoCounters)),
             healthCheckIntervalMs = healthCheckIntervalMs,
             wallClock = wallClock,
@@ -189,7 +227,9 @@ class LatchEnginePortalGateTest {
 private class PortalScript(
     private val probeRedirect: String = PRONTO_REDIRECT,
     private val probeDnsBlocked: Boolean = false,
+    private val probeNetworkError: Boolean = false,
     private val gatewayRedirect: String = PRONTO_REDIRECT,
+    private val gatewayNetworkError: Boolean = false,
     private val portalHostResolves: Boolean = true,
     private val portalLogin: Pair<Int, String> = 200 to "<html>access granted</html>",
 ) : HttpTransport {
@@ -200,7 +240,11 @@ private class PortalScript(
     /** The portal ends the session, as it does while a laptop sleeps. */
     fun endSession() = loggedIn.set(false)
 
-    override fun open(url: URL, handle: NetworkHandle?): HttpURLConnection {
+    override fun open(url: JUrl, handle: NetworkHandle?): JHttpConnection =
+        JHttpConnection(openLegacy(URL(url.toString()), handle))
+
+    private fun openLegacy(url: URL, handle: NetworkHandle?): HttpURLConnection {
+
         val host = url.host
         val isProbe = url.toString().contains("generate_204")
         val isLogin = url.path.contains("authlogin")
@@ -226,15 +270,19 @@ private class PortalScript(
             private fun respond(): Pair<Int, String> = answer ?: when {
                 isProbe -> when {
                     loggedIn.get() -> 204 to ""
-                    probeDnsBlocked -> throw UnknownHostException("clients3.google.com")
+                    probeDnsBlocked -> throw com.vinnovateit.latch.core.mp.JUnknownHostException("clients3.google.com")
+                    probeNetworkError -> throw com.vinnovateit.latch.core.mp.MPIOException("probe timed out")
                     else -> {
                         if (logins.size == 1) redirectsBeforeSecondLogin.incrementAndGet()
                         302 to ""
                     }
                 }
-                isGatewayRoot -> 302 to ""
+                isGatewayRoot -> {
+                    if (gatewayNetworkError) throw com.vinnovateit.latch.core.mp.MPIOException("gateway timed out")
+                    302 to ""
+                }
                 isLogin -> {
-                    if (host != GATEWAY && !portalHostResolves) throw UnknownHostException(host)
+                    if (host != GATEWAY && !portalHostResolves) throw com.vinnovateit.latch.core.mp.JUnknownHostException(host)
                     logins += host
                     val reply = if (host == GATEWAY) 200 to "<html>access granted</html>" else portalLogin
                     if (reply.first == 200 && !reply.second.contains("Invalid")) loggedIn.set(true)
@@ -243,16 +291,19 @@ private class PortalScript(
                 else -> 200 to ""
             }.also { answer = it }
         }
-    }
+        }
 }
 
 private object GateHandle : NetworkHandle {
     override val id: String = "wlan0"
 }
 
-private class GateWifi(private val ssid: String?) : WifiPlatform {
+private class GateWifi(
+    private val ssid: String?,
+    private val connected: Boolean = true,
+) : WifiPlatform {
     override fun isWifiEnabled(): Boolean = true
-    override fun isConnectedToWifi(): Boolean = true
+    override fun isConnectedToWifi(): Boolean = connected
     override fun currentSsid(): String? = ssid
     override fun gatewayIp(): String = GATEWAY
     override fun activeHandle(): NetworkHandle = GateHandle
