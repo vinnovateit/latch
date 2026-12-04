@@ -612,7 +612,7 @@ class LatchEngine(
                 password = pass,
                 handle = handle,
                 useAlternate = false,
-                fallbackIp = platform.wifi.gatewayIp(),
+                fallbackIp = { confirmedProntoGateway(handle) },
             )
             if (!coroutineContext.isActive || isSuperseded(actionSeq)) {
                 logger.d(TAG, "[ConnectAnalysis] Portal login superseded by Logout/Shutdown; skipping revalidation.")
@@ -643,6 +643,16 @@ class LatchEngine(
         } finally {
             platform.wifi.bindProcess(null)
         }
+    }
+
+    /**
+     * The gateway's address, if the gateway itself says it fronts Pronto right
+     * now. A login is only ever re-sent to an address that did.
+     */
+    private suspend fun confirmedProntoGateway(handle: NetworkHandle): String? {
+        val gateway = platform.wifi.gatewayIp() ?: return null
+        val answer = withTimeoutOrNull(5000L) { portal.probeGateway(gateway, handle) }
+        return gateway.takeIf { answer?.isPronto == true }
     }
 
     private suspend fun logoutNow() {
