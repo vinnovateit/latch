@@ -80,7 +80,7 @@ class SyncOffloadTest {
             sync.await()
         } finally {
             release.countDown()
-            repo.close()
+            repo.closeAndAwait()
             db.close()
         }
     }
