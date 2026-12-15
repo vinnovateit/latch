@@ -138,7 +138,7 @@ class PortalSessionRepositoryTest {
         val history = repo.portalHistory.first { it.isNotEmpty() }
         assertEquals(1, history.size)
         assertEquals("VIT-Vellore", history[0].location)
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -220,6 +220,75 @@ class PortalSessionRepositoryTest {
         assertEquals(1, history2.size)
         // Must preserve the validated past date
         assertEquals("VIT-Initial", history2[0].location)
+        repo.closeAndAwait()
+    }
+
+    @Test
+    fun `a later sync adds a past day's sessions that were not stored yet`() = runBlocking {
+        val morning = """
+            <tr bgcolor="#DDDDDD">
+                <td>VIT-Morning</td>
+                <td>9e:85:16:b5:22:eb</td>
+                <td>01/01/24 10:00:00 AM</td>
+                <td>01/01/24 11:00:00 AM</td>
+                <td>1 hr</td>
+                <td>10.00 MB</td>
+                <td>50.00 MB</td>
+                <td>60.00 MB</td>
+            </tr>
+        """.trimIndent()
+        val afternoon = """
+            <tr bgcolor="#DDDDDD">
+                <td>VIT-Afternoon</td>
+                <td>9e:85:16:b5:22:eb</td>
+                <td>01/01/24 03:00:00 PM</td>
+                <td>01/01/24 04:00:00 PM</td>
+                <td>1 hr</td>
+                <td>20.00 MB</td>
+                <td>80.00 MB</td>
+                <td>100.00 MB</td>
+            </tr>
+        """.trimIndent()
+        // The first sync ran in the morning; the afternoon session came later.
+        var returnHtml = "<table>$morning</table>"
+
+        val dynamicTransport = object : HttpTransport {
+            override fun open(url: JUrl, handle: com.vinnovateit.latch.core.platform.NetworkHandle?): JHttpConnection {
+                val target = url.toString()
+                return JHttpConnection(object : HttpURLConnection(URL(target)) {
+                    override fun connect() {}
+                    override fun disconnect() {}
+                    override fun usingProxy(): Boolean = false
+                    override fun getInputStream(): InputStream {
+                        val html = when {
+                            "Main.jsp" in target -> """<form name="chooseAuthForm" action="/registration/chooseAuth.do"></form>"""
+                            "CustomerSessionHistory.jsp" in target -> returnHtml
+                            else -> "OK"
+                        }
+                        return ByteArrayInputStream(html.toByteArray())
+                    }
+                    override fun getOutputStream() = java.io.ByteArrayOutputStream()
+                    override fun getResponseCode() = 200
+                })
+            }
+        }
+
+        val repo = SessionRepository(
+            statsDao = db.statsDao(),
+            throughput = ThroughputMonitor(StubCounters()),
+            portalClient = PortalHistoryClient(dynamicTransport),
+            activeHandle = { TestWifiHandle },
+        )
+        repo.initialize()
+
+        assertTrue(repo.syncPortalHistory("24BDS0155", "zero", force = true).isSuccess)
+        assertEquals(1, repo.portalHistory.first { it.isNotEmpty() }.size)
+
+        returnHtml = "<table>$morning$afternoon</table>"
+        assertTrue(repo.syncPortalHistory("24BDS0155", "zero", force = true).isSuccess)
+
+        val locations = repo.portalHistory.first().map { it.location }
+        assertEquals(listOf("VIT-Afternoon", "VIT-Morning"), locations)
         repo.close()
     }
 
@@ -247,7 +316,7 @@ class PortalSessionRepositoryTest {
             transport.logins.get(),
             "the portal answers a second simultaneous login with a timeout",
         )
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -269,7 +338,7 @@ class PortalSessionRepositoryTest {
         assertEquals(118_804L, summaries[0].totalData.rxBytes)
         assertEquals(15_513L, summaries[0].totalData.txBytes)
         assertEquals(summaries[0], repo.lastSession.first { it != null })
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -292,7 +361,7 @@ class PortalSessionRepositoryTest {
             // history always uses the default/public route.
             assertEquals(null, handle, "account history must use the public route")
         }
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -310,7 +379,7 @@ class PortalSessionRepositoryTest {
 
         assertTrue(result.isSuccess, "account history is public and works over any connection")
         assertTrue(transport.handles.isNotEmpty(), "requests should have been made on the public route")
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -323,6 +392,6 @@ class PortalSessionRepositoryTest {
         repo.initialize()
         val loaded = repo.isHistoryLoaded.first { it }
         assertTrue(loaded)
-        repo.close()
+        repo.closeAndAwait()
     }
 }

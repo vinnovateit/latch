@@ -32,6 +32,13 @@ sealed interface LoginResult {
      */
     data object Rejected : LoginResult
 
+    /**
+     * The portal answered that the account already has as many sessions as it
+     * allows. Unlike [Rejected] the login itself may be right, and the same
+     * login goes through once another device logs out.
+     */
+    data object SessionLimit : LoginResult
+
     /** The request failed or the portal gave an answer Latch does not recognise. */
     data object Failure : LoginResult
 }
@@ -181,14 +188,17 @@ class AutoLoginManager(
                         val response = connection.inputStream!!.bufferedReader().useReader { it.readText() }
                         logDebug("Portal responded in ${elapsed}ms: HTTP 200 (Body: ${response.length} chars)")
                         val responseLower = response.lowercase()
-                        val hasExplicitError = "invalid" in responseLower ||
+                        // A session limit is not a wrong login: it clears once
+                        // another device logs out, so it is reported apart.
+                        val hitSessionLimit = "session limit" in responseLower ||
+                            "max session" in responseLower
+                        val hasExplicitError = hitSessionLimit ||
+                            "invalid" in responseLower ||
                             "incorrect" in responseLower ||
                             "wrong password" in responseLower ||
                             "authentication failed" in responseLower ||
                             "user not found" in responseLower ||
                             "account expired" in responseLower ||
-                            "session limit" in responseLower ||
-                            "max session" in responseLower ||
                             "login failed" in responseLower
 
                         val hasSuccessToken = "access granted" in responseLower ||
@@ -209,7 +219,11 @@ class AutoLoginManager(
                             logWarning("Login response indicated failure in ${elapsed}ms. Snippet: ${response.take(300).replace("\n", " ")}")
                         }
 
-                        if (isSuccess) LoginResult.Success else LoginResult.Rejected
+                        when {
+                            isSuccess -> LoginResult.Success
+                            hitSessionLimit -> LoginResult.SessionLimit
+                            else -> LoginResult.Rejected
+                        }
                     }
 
                     301, 302 -> {

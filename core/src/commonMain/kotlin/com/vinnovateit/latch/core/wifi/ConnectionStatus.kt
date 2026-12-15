@@ -30,6 +30,18 @@ sealed interface ConnectionStatus {
         NetworkNameHidden,
         NoCredentials,
         LoginFailed,
+        /**
+         * The portal answered and refused the saved login. Automatic logins
+         * stop until the login changes or the user asks to connect again.
+         */
+        CredentialsRejected,
+        /**
+         * The portal turned the login away because the account already has as
+         * many sessions as it allows, not because the login is wrong.
+         * Automatic logins keep trying, since this clears once another device
+         * logs out.
+         */
+        SessionLimitReached,
         LogoutFailed,
         Disconnected,
         NetworkTimeoutAfterLogin,
