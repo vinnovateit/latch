@@ -138,7 +138,7 @@ class PortalSessionRepositoryTest {
         val history = repo.portalHistory.first { it.isNotEmpty() }
         assertEquals(1, history.size)
         assertEquals("VIT-Vellore", history[0].location)
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -220,7 +220,7 @@ class PortalSessionRepositoryTest {
         assertEquals(1, history2.size)
         // Must preserve the validated past date
         assertEquals("VIT-Initial", history2[0].location)
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -247,7 +247,7 @@ class PortalSessionRepositoryTest {
             transport.logins.get(),
             "the portal answers a second simultaneous login with a timeout",
         )
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -269,7 +269,7 @@ class PortalSessionRepositoryTest {
         assertEquals(118_804L, summaries[0].totalData.rxBytes)
         assertEquals(15_513L, summaries[0].totalData.txBytes)
         assertEquals(summaries[0], repo.lastSession.first { it != null })
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -292,7 +292,7 @@ class PortalSessionRepositoryTest {
             // history always uses the default/public route.
             assertEquals(null, handle, "account history must use the public route")
         }
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -310,7 +310,7 @@ class PortalSessionRepositoryTest {
 
         assertTrue(result.isSuccess, "account history is public and works over any connection")
         assertTrue(transport.handles.isNotEmpty(), "requests should have been made on the public route")
-        repo.close()
+        repo.closeAndAwait()
     }
 
     @Test
@@ -323,6 +323,6 @@ class PortalSessionRepositoryTest {
         repo.initialize()
         val loaded = repo.isHistoryLoaded.first { it }
         assertTrue(loaded)
-        repo.close()
+        repo.closeAndAwait()
     }
 }
