@@ -192,6 +192,13 @@ compose.desktop {
             "-Dfile.encoding=UTF-8",
         )
 
+        // ProGuard is disabled for Desktop builds to prevent JVM stackmap
+        // verification errors (VerifyError) and keep SmokeMainKt available for
+        // release image qualification.
+        buildTypes.release.proguard {
+            isEnabled.set(false)
+        }
+
         nativeDistributions {
             targetFormats(TargetFormat.Dmg)
             packageName = "Latch"
