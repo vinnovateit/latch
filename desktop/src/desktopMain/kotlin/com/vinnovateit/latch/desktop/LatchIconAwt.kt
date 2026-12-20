@@ -1,5 +1,7 @@
 package com.vinnovateit.latch.desktop
 
+import com.vinnovateit.latch.ui.theme.AppTitleColor
+
 /**
  * Linux fix: Compose Desktop rasterises the tray Painter via TYPE_INT_RGB (no alpha),
  * making transparent pixels white. After Compose installs the TrayIcon we replace its
