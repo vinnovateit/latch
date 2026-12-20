@@ -188,7 +188,8 @@ class KSimpleDateFormat(private val pattern: String, private val locale: Any? = 
                 regex += when (field) {
                     "yyyy" -> "(\\d{4})"
                     "yy" -> "(\\d{2})"
-                    "MMMM", "MMM", "EEEE", "EEE", "a" -> "([A-Za-z]+)"
+                    "MMMM", "MMM", "EEEE", "EEE" -> "([A-Za-z]+)"
+                    "a" -> "([AaPp][Mm])"
                     else -> "(\\d{1,4})"
                 }
             }
@@ -207,7 +208,9 @@ class KSimpleDateFormat(private val pattern: String, private val locale: Any? = 
                 "MMM" -> month = (MONTHS_SHORT.indexOfFirst { it.equals(part, ignoreCase = true) } + 1).also { if (it == 0) return null }
                 "MM", "M" -> month = part.toIntOrNull() ?: return null
                 "dd", "d" -> day = part.toIntOrNull() ?: return null
-                "HH", "hh" -> hour = part.toIntOrNull() ?: return null
+                "HH" -> hour = part.toIntOrNull() ?: return null
+                // A 12-hour clock reads 1 to 12. 13 AM would otherwise become 1 PM.
+                "hh" -> hour = part.toIntOrNull()?.takeIf { it in 1..12 } ?: return null
                 "mm" -> minute = part.toIntOrNull() ?: return null
                 "ss" -> second = part.toIntOrNull() ?: return null
                 "SSS" -> milli = part.toIntOrNull() ?: return null
