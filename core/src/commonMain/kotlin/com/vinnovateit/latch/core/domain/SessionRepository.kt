@@ -295,9 +295,13 @@ class SessionRepository(
                     val date = com.vinnovateit.latch.core.stats.formatDate(it.loginTime, "yyyy-MM-dd")
                     !it.isManual && date != todayKey && date in validatedPastDates
                 }
+                // A locked day keeps the sessions it already has, but a session
+                // that started after the last sync on that day is new, not a
+                // rewrite of a stored one. Dropping the whole day lost them.
+                val lockedLoginTimes = existingLockedRecords.map { it.loginTime }.toSet()
                 val newAcceptedRecords = incoming.filter {
                     val date = com.vinnovateit.latch.core.stats.formatDate(it.loginTime, "yyyy-MM-dd")
-                    date == todayKey || date !in validatedPastDates
+                    date == todayKey || date !in validatedPastDates || it.loginTime !in lockedLoginTimes
                 }
 
                 // Reconcile manual records: match against incoming server records
@@ -395,5 +399,20 @@ class SessionRepository(
 
     fun close() {
         scope.cancel()
+    }
+
+    /**
+     * Waits for the work [close] cancelled to stop. Cancelling does not stop a
+     * query that is already running inside SQLite, and closing the database
+     * under one crashes the process, so the database may only close after this.
+     */
+    suspend fun awaitClosed() {
+        scope.coroutineContext[Job]?.join()
+    }
+
+    /** [close], then [awaitClosed]. */
+    suspend fun closeAndAwait() {
+        close()
+        awaitClosed()
     }
 }
