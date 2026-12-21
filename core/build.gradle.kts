@@ -13,6 +13,7 @@ kotlin {
     android {
         namespace = "com.vinnovateit.latch.core"
         compileSdk = 37
+        compileSdkMinor = 2
         minSdk = 26
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
