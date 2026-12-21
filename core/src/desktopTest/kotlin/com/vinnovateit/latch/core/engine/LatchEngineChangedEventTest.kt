@@ -143,8 +143,8 @@ private class ChangedTestTransport : HttpTransport {
 
     override fun open(url: JUrl, handle: NetworkHandle?): JHttpConnection {
         val u = url.toString()
-        val isLogin = u.contains("login.pl")
-        val isLogout = u.contains("logout.pl")
+        val isLogin = u.contains("authlogin")
+        val isLogout = u.contains("authlogout")
         if (isLogin) {
             logins.incrementAndGet()
             captivePortal.set(false)
