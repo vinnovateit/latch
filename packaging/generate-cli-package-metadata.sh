@@ -87,16 +87,16 @@ pkgname = latch-cli-bin
 EOF
 
 cat > "$winget_dir/VinnovateIT.LatchCLI.yaml" <<EOF
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.1.10.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.version.1.28.0.schema.json
 PackageIdentifier: VinnovateIT.LatchCLI
 PackageVersion: $version
 DefaultLocale: en-US
 ManifestType: version
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 EOF
 
 cat > "$winget_dir/VinnovateIT.LatchCLI.installer.yaml" <<EOF
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.1.10.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: VinnovateIT.LatchCLI
 PackageVersion: $version
 InstallerType: zip
@@ -112,17 +112,18 @@ Installers:
     InstallerUrl: https://github.com/vinnovateit/latch/releases/download/v$version/latch-cli-$version-windows-x64.zip
     InstallerSha256: $windows_sha
 ManifestType: installer
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 EOF
 
 cat > "$winget_dir/VinnovateIT.LatchCLI.locale.en-US.yaml" <<EOF
-# yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: VinnovateIT.LatchCLI
 PackageVersion: $version
 PackageLocale: en-US
 Publisher: VinnovateIT
 PublisherUrl: https://vinnovateit.com
 PublisherSupportUrl: https://github.com/vinnovateit/latch/issues
+PrivacyUrl: https://github.com/vinnovateit/latch/blob/main/PRIVACY.md
 PackageName: Latch CLI
 PackageUrl: https://github.com/vinnovateit/latch
 License: MIT
@@ -134,7 +135,7 @@ Tags:
   - vit
   - wifi
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
 EOF
 
 # Chocolatey downloads the same Windows ZIP the winget manifest points at, and
