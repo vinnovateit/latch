@@ -20,6 +20,7 @@ import com.vinnovateit.latch.core.runtime.DesktopOwnership
 import com.vinnovateit.latch.core.runtime.OwnerKind
 import com.vinnovateit.latch.core.runtime.RuntimeCommandService
 import com.vinnovateit.latch.core.runtime.claimDesktopOwnership
+import com.vinnovateit.latch.desktop.platform.mac.MacDockIcon
 import com.vinnovateit.latch.ui.LatchRoot
 import com.vinnovateit.latch.ui.chrome.AppMenuHost
 import java.awt.EventQueue
@@ -58,6 +59,10 @@ fun main(args: Array<String>) {
     }
 
     val startHidden = "--hidden" in args
+    // Started at login with no window: begin as a menu bar app, so the Dock icon
+    // does not appear before the window state below hides it. Must be set before
+    // AWT starts.
+    if (AppPaths.isMac && startHidden) System.setProperty("apple.awt.UIElement", "true")
     val app = try {
         LatchApp.create(echoLogsToStdout = System.console() != null || !startHidden)
     } catch (error: Exception) {
@@ -91,6 +96,10 @@ fun main(args: Array<String>) {
             onActivateWindow = openLatch
             if (pendingActivation.getAndSet(false)) openLatch()
 
+            if (AppPaths.isMac) {
+                LaunchedEffect(windowVisible) { MacDockIcon.setVisible(windowVisible, app.platform.logger) }
+            }
+
             val trayState = rememberTrayState()
             val isLatched by app.engine.isLatched.collectAsState()
             val status by app.engine.status.collectAsState()
@@ -105,17 +114,18 @@ fun main(args: Array<String>) {
             }
 
             val toggleConnect: () -> Unit = {
-                val currentStatus = app.engine.status.value
                 val latched = app.engine.isLatched.value
-                if (latched || currentStatus is com.vinnovateit.latch.core.wifi.ConnectionStatus.Connecting) {
+                if (latched) {
+                    com.vinnovateit.latch.core.settings.SettingsManager.setAutoLogin(false)
                     app.engine.submit(LatchCommand.Logout)
                 } else {
+                    com.vinnovateit.latch.core.settings.SettingsManager.setAutoLogin(true)
                     app.engine.submit(LatchCommand.CheckAndLogin)
                 }
             }
 
             LaunchedEffect(isLatched, status) {
-                val shouldShowDisconnect = isLatched || status is com.vinnovateit.latch.core.wifi.ConnectionStatus.Connecting
+                val shouldShowDisconnect = isLatched
                 if (useLinuxTray) {
                     com.vinnovateit.latch.desktop.platform.linux.LinuxAppIndicatorTray.init(
                         isLatched = isLatched,
@@ -144,7 +154,7 @@ fun main(args: Array<String>) {
                     menu = {
                         Item("Open Latch", onClick = openLatch)
                         Separator()
-                        if (isLatched || status is com.vinnovateit.latch.core.wifi.ConnectionStatus.Connecting) {
+                        if (isLatched) {
                             Item("Disconnect", onClick = toggleConnect)
                         } else {
                             Item("Connect", onClick = toggleConnect)

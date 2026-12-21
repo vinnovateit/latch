@@ -34,6 +34,9 @@ public final class GenerateIcon {
     private static final int[] PNG_SIZES = { 32, 64, 128, 256, 512 };
     /** Sizes Windows asks for in the MSI shortcut and Add/Remove Programs icon. */
     private static final int[] ICO_SIZES = { 16, 20, 24, 32, 40, 48, 64, 128, 256 };
+    /** Entry types macOS reads PNG data from, and the pixel size of each. */
+    private static final String[] ICNS_TYPES = { "icp4", "icp5", "icp6", "ic07", "ic08", "ic09", "ic10" };
+    private static final int[] ICNS_SIZES = { 16, 32, 64, 128, 256, 512, 1024 };
     private static final int PNG_THRESHOLD = 64;
     private static final Pattern PATH_TAG = Pattern.compile("<path\\b[^>]*>", Pattern.DOTALL);
     private static final Pattern PATH_DATA = Pattern.compile("\\bd=\"([^\"]+)\"");
@@ -55,6 +58,7 @@ public final class GenerateIcon {
             Files.write(outDir.resolve("latch-" + size + ".png"), toPng(render(shapes, bounds, size)));
         }
         Files.write(outDir.resolve("latch.ico"), ico(shapes, bounds));
+        Files.write(outDir.resolve("latch.icns"), icns(shapes, bounds));
         System.out.println("Generated icons from " + svg.toAbsolutePath() + " in " + outDir.toAbsolutePath());
     }
 
@@ -211,6 +215,21 @@ public final class GenerateIcon {
         }
         for (byte[] p : payloads) buf.put(p);
         return buf.array();
+    }
+
+    private static byte[] icns(List<Shape> shapes, Rectangle2D bounds) throws IOException {
+        ByteArrayOutputStream entries = new ByteArrayOutputStream();
+        for (int i = 0; i < ICNS_TYPES.length; i++) {
+            byte[] png = toPng(render(shapes, bounds, ICNS_SIZES[i]));
+            entries.write(ICNS_TYPES[i].getBytes(StandardCharsets.US_ASCII));
+            entries.write(ByteBuffer.allocate(4).putInt(8 + png.length).array());
+            entries.write(png);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        out.write("icns".getBytes(StandardCharsets.US_ASCII));
+        out.write(ByteBuffer.allocate(4).putInt(8 + entries.size()).array());
+        entries.writeTo(out);
+        return out.toByteArray();
     }
 
     private static byte[] toPng(BufferedImage image) throws IOException {

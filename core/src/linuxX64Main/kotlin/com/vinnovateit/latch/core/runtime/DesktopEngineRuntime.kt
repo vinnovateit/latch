@@ -16,9 +16,17 @@ import kotlin.concurrent.AtomicInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val ENGINE_SHUTDOWN_TIMEOUT_MS = 5_000L
+
+/**
+ * How long closing waits for database work to stop. A portal sync blocks on its
+ * request timeouts, so this is a bound, not a promise.
+ */
+private const val DATABASE_DRAIN_TIMEOUT_MS = 3_000L
 
 class DesktopEngineRuntime private constructor(
     val platform: NativePlatformServices,
@@ -43,12 +51,21 @@ class DesktopEngineRuntime private constructor(
         if (!closed.compareAndSet(0, 1)) return
         if (started.value == 1) engine.submitAndAwait(LatchCommand.Shutdown, ENGINE_SHUTDOWN_TIMEOUT_MS)
         backgroundScope.cancel()
+        platform.close()
         sessions.close()
+        // Cancelling does not stop a query already running inside SQLite, and
+        // closing the database under one crashes the process, so wait for them.
+        withTimeoutOrNull(DATABASE_DRAIN_TIMEOUT_MS) {
+            backgroundScope.coroutineContext.job.join()
+            sessions.awaitClosed()
+        } ?: platform.logger.w(TAG, "Database work still running after ${DATABASE_DRAIN_TIMEOUT_MS} ms; closing the database anyway.")
         platform.settingsStore.flush()
         database.close()
     }
 
     companion object {
+        private const val TAG = "DesktopEngineRuntime"
+
         suspend fun create(
             notifier: UserNotifier,
             echoLogsToStdout: Boolean,

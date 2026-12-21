@@ -26,6 +26,16 @@ class CampusSsidTest {
     }
 
     @Test
+    fun `a blank allowed network entry does not let every network through`() {
+        SettingsManager.setAllowedSsids(setOf("VIT", "Hostel-Net", "", "  "))
+        assertFalse(isVitCampusSsid("CafeNet"), "an empty entry is contained in every name")
+        assertFalse(isVitCampusSsid("CafeNet", unknownIsCampus = false))
+        assertFalse(isVitCampusSsid("Home  Router", unknownIsCampus = false), "a whitespace entry names no network")
+        assertTrue(isVitCampusSsid("G-VIT 5", unknownIsCampus = false))
+        assertTrue(isVitCampusSsid("Hostel-Net 5G", unknownIsCampus = false))
+    }
+
+    @Test
     fun `a readable non-campus SSID never qualifies`() {
         assertFalse(isVitCampusSsid("CafeNet"))
         assertFalse(isVitCampusSsid("CafeNet", unknownIsCampus = false))
