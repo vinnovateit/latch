@@ -27,6 +27,9 @@ import com.vinnovateit.latch.core.platform.SystemActions
 import com.vinnovateit.latch.core.platform.UserNotifier
 import com.vinnovateit.latch.core.platform.WifiEvent
 import com.vinnovateit.latch.core.platform.WifiPlatform
+import com.vinnovateit.latch.core.wifi.WindowsConnectivityLevel
+import com.vinnovateit.latch.core.wifi.parseWindowsConnectivitySignal
+import com.vinnovateit.latch.core.wifi.shouldReportConnectivityChange
 import com.vinnovateit.latch.desktop.AppPaths
 import kotlinx.cinterop.UIntVar
 import kotlinx.cinterop.alloc
@@ -40,6 +43,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.AtomicInt
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.Serializable
@@ -181,11 +185,17 @@ class NativeWifiPlatform(private val logger: Logger) : WifiPlatform {
     private val scope = kotlinx.coroutines.CoroutineScope(
         kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default
     )
+    private val ipChangeNotifier = WindowsIpChangeNotifier(scope, logger)
 
     init {
+        val wakeups = ipChangeNotifier.start()
         scope.launch {
             var lastKey: String? = null
             var lastSignalLog = 0L
+            var lastConnectivity = WindowsConnectivityLevel.Unknown
+            var lastNcsiPoll = 0L
+            var lastChangedAt = 0L
+            var wokeByIpChange = false
             while (isActive) {
                 val details = wifiDetails()
                 val iface = details?.interfaceName
@@ -210,14 +220,47 @@ class NativeWifiPlatform(private val logger: Logger) : WifiPlatform {
                         currentHandle = null
                     }
                     lastKey = key
+                    lastConnectivity = WindowsConnectivityLevel.Unknown
+                    lastNcsiPoll = 0L
+                } else if (iface != null && (wokeByIpChange || now - lastNcsiPoll >= NCSI_POLL_INTERVAL_MS)) {
+                    lastNcsiPoll = now
+                    val level = queryNcsiLevel()
+                    if (level != lastConnectivity) {
+                        val previous = lastConnectivity
+                        lastConnectivity = level
+                        if (shouldReportConnectivityChange(previous, level, lastChangedAt, now)) {
+                            lastChangedAt = now
+                            logger.d(TAG, "[NetworkEvent] Windows NCSI reports captive portal on '${ssid ?: iface}'")
+                            _events.tryEmit(WifiEvent.Changed(NativeHandle(iface)))
+                        }
+                    }
                 }
-                delay(POLL_INTERVAL_MS)
+                wokeByIpChange = withTimeoutOrNull(POLL_INTERVAL_MS) {
+                    wakeups.receive()
+                    true
+                } ?: false
             }
         }
     }
 
     fun close() {
+        ipChangeNotifier.stop()
         scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+    }
+
+    private fun queryNcsiLevel(): WindowsConnectivityLevel {
+        val ps = "try { " +
+            "[void][Windows.Networking.Connectivity.NetworkInformation, Windows.Networking.Connectivity, ContentType = WindowsRuntime]; " +
+            "\$cp = [Windows.Networking.Connectivity.NetworkInformation]::GetInternetConnectionProfile(); " +
+            "if (\$cp) { " +
+            "\$l = \$cp.GetNetworkConnectivityLevel().ToString(); " +
+            "\$w = if (\$cp.IsWlanConnectionProfile) { '1' } else { '0' }; " +
+            "Write-Output ('NCSI' + [char]124 + \$l + [char]124 + \$w) " +
+            "} " +
+            "} catch {}"
+        return parseWindowsConnectivitySignal(
+            runCommand("powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"$ps\"")
+        )
     }
 
     private data class Details(val interfaceName: String, val ssid: String?, val signal: Int?, val state: String?)
@@ -316,6 +359,7 @@ class NativeWifiPlatform(private val logger: Logger) : WifiPlatform {
 
     private companion object {
         const val POLL_INTERVAL_MS = 1_500L
+        const val NCSI_POLL_INTERVAL_MS = 30_000L
     }
 }
 

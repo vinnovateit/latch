@@ -74,6 +74,7 @@ interface HttpTransport {
 sealed interface WifiEvent {
     data class Available(val handle: NetworkHandle) : WifiEvent
     data class Lost(val handle: NetworkHandle?) : WifiEvent
+    data class Changed(val handle: NetworkHandle) : WifiEvent
 }
 
 interface WifiPlatform {
