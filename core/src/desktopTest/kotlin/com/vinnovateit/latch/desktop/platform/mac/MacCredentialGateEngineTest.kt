@@ -130,6 +130,7 @@ class MacCredentialGateEngineTest {
             assertTrue(engine.isLatched.value)
             val onVit = wifi.snapshot(fresh = true).key
             val probesOnVit = captivePortal.probes.get()
+            awaitPollerBaseline(wifi)
 
             // A different network, behind its own captive portal.
             captivePortal.joinNewNetwork()
@@ -150,6 +151,7 @@ class MacCredentialGateEngineTest {
         withEngine(on("Home-5G")) { engine, wifi ->
             engine.submitAndAwait(LatchCommand.CheckAndLogin, 15_000)
             assertEquals(0, captivePortal.credentialPosts.get())
+            awaitPollerBaseline(wifi)
 
             (wifi.probeUnderTest as ScriptedProbe).reading = on("VIT-Hostel")
             wifi.linksUnderTest.addresses = mapOf("en0" to "10.20.30.40")
@@ -174,6 +176,12 @@ class MacCredentialGateEngineTest {
             status is ConnectionStatus.Failed && status.reason == expected,
             "expected Failed($expected) for $reading, got $status",
         )
+    }
+
+    private suspend fun awaitPollerBaseline(wifi: GateWifi) {
+        val probe = wifi.probeUnderTest as ScriptedProbe
+        val baseline = probe.reads
+        awaitTrue("wifi poller recorded initial snapshot") { probe.reads >= baseline + 2 }
     }
 
     private suspend fun awaitTrue(what: String, condition: () -> Boolean) {
