@@ -132,7 +132,7 @@ tasks.matching { it.name == "checkRuntime" }.configureEach {
     enabled = false
 }
 
-tasks.matching { it.name == "createRuntimeImage" }.configureEach {
+tasks.matching { it.name == "createRuntimeImage" || it.name == "createReleaseRuntimeImage" }.configureEach {
     dependsOn(generateComposePropertiesBin)
 }
 
