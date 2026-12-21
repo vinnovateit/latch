@@ -277,8 +277,13 @@ class InstanceCoordinatorTest {
                             }
                         }
                     }
-                    while (socket.getInputStream().read() != -1) Unit
-                    trickle.interrupt()
+                    try {
+                        while (socket.getInputStream().read() != -1) Unit
+                    } catch (_: java.net.SocketException) {
+                        // BSD/macOS can emit TCP RST when the server closes while the client is still writing.
+                    } finally {
+                        trickle.interrupt()
+                    }
                     System.currentTimeMillis() - started
                 }
             }

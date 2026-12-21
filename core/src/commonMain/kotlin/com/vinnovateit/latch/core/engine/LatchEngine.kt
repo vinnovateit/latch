@@ -270,6 +270,17 @@ class LatchEngine(
                 commands.trySend(QueuedWork.WifiAvailable(event.handle, seq))
             }
 
+            is WifiEvent.Changed -> {
+                currentHandle = event.handle
+                val seq = withLock(seqLock) {
+                    if (autoConnectSuppressed) return@withLock -1L
+                    ++commandSeq
+                }
+                if (seq < 0L) return
+                logger.d(TAG, "Wi-Fi changed under us: ${event.handle.id}")
+                commands.trySend(QueuedWork.WifiAvailable(event.handle, seq))
+            }
+
             is WifiEvent.Lost -> {
                 val lostHandle = event.handle
                 logger.d(TAG, "Wi-Fi lost: ${lostHandle?.id} (current=${currentHandle?.id})")
