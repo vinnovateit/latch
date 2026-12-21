@@ -193,7 +193,7 @@ private class ChangedTestPlatform(
         override fun exists() = true
         override fun userId() = "testuser"
         override fun password() = "testpass"
-        override fun save(userId: String, password: String) {}
+        override fun save(userId: String, password: String) = Result.success(Unit)
         override fun clear() = Result.success(Unit)
     }
     override val settingsStore: KeyValueStore = InMemoryKeyValueStore()
