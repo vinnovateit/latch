@@ -132,7 +132,7 @@ tasks.matching { it.name == "checkRuntime" }.configureEach {
     enabled = false
 }
 
-tasks.matching { it.name == "createRuntimeImage" }.configureEach {
+tasks.matching { it.name == "createRuntimeImage" || it.name == "createReleaseRuntimeImage" }.configureEach {
     dependsOn(generateComposePropertiesBin)
 }
 
@@ -146,7 +146,7 @@ configurations.matching { it.name.contains("mingwX64", ignoreCase = true) }.conf
 compose.resources {
     publicResClass = false
     packageOfResClass = "com.vinnovateit.latch.desktop.resources"
-    generateResClass = auto
+    generateResClass = always
 }
 
 // One source of truth for the app icon: icons/latch.svg. GenerateIcon.java
@@ -178,6 +178,9 @@ tasks.configureEach {
             "createReleaseDistributable",
         )
     ) dependsOn(generateDesktopIcons)
+}
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    dependsOn(generateDesktopIcons)
 }
 
 compose.desktop {
