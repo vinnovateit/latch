@@ -209,6 +209,12 @@ private class ChangedTestPlatform(
         override fun isAutostartEnabled() = false
         override fun setAutostart(enabled: Boolean) {}
     }
-    override val capabilities = PlatformCapabilities(supportsAutostart = false, supportsTray = false, supportsSystemCounters = false)
-    override val buildInfo = BuildInfo(version = "test", isInstalled = false)
+    override val capabilities: PlatformCapabilities = object : PlatformCapabilities {
+        override val supportsAutostart = false
+    }
+    override val buildInfo: BuildInfo = object : BuildInfo {
+        override val versionName = "test"
+        override val isDebug = true
+        override val isInstalled = false
+    }
 }
