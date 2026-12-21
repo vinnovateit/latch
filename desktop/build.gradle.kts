@@ -146,7 +146,7 @@ configurations.matching { it.name.contains("mingwX64", ignoreCase = true) }.conf
 compose.resources {
     publicResClass = false
     packageOfResClass = "com.vinnovateit.latch.desktop.resources"
-    generateResClass = auto
+    generateResClass = always
 }
 
 // One source of truth for the app icon: icons/latch.svg. GenerateIcon.java
