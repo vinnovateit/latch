@@ -179,6 +179,9 @@ tasks.configureEach {
         )
     ) dependsOn(generateDesktopIcons)
 }
+tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
+    dependsOn(generateDesktopIcons)
+}
 
 compose.desktop {
     application {
