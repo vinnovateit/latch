@@ -1,5 +1,6 @@
 package com.vinnovateit.latch.features.stats.components
 
+import com.vinnovateit.latch.ui.theme.LocalChartColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,8 +41,7 @@ fun StatsMetricsSummary(
     val totalFmt = formatBytes(metrics.totalBytes)
     val ulFmt = formatBytes(metrics.totalUploadBytes)
     val dlFmt = formatBytes(metrics.totalDownloadBytes)
-    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-    val (dlColor, ulColor) = StatsColorPalettes.resolveColors(chartPalette)
+    val (dlColor, ulColor) = LocalChartColors.current
 
     Column(
         modifier = modifier

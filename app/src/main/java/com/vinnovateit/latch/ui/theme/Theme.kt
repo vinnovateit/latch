@@ -23,6 +23,15 @@ import com.materialkolor.dynamicColorScheme
 // Removed hardcoded schemes to use dynamic seed generation
 
 val LocalIsDarkTheme = compositionLocalOf { false }
+
+/**
+ * Settings resolved once at the theme root, read by leaf composables
+ * instead of every leaf collecting SettingsManager itself. The pure-black
+ * flag is the raw setting; combine with [LocalIsDarkTheme] at call sites.
+ */
+val LocalPureBlack = compositionLocalOf { false }
+
+val LocalChartColors = compositionLocalOf { Color(0xFFC01221) to Color(0xFF7D00B8) }
  
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -77,6 +86,7 @@ fun LatchTheme(
     }
 
     val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
 
     var colorScheme = baseColorScheme
 
@@ -94,13 +104,19 @@ fun LatchTheme(
         )
     }
 
-    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            typography = AppTypography,
-            content = content
-        )
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        typography = AppTypography
+    ) {
+        val chartColors = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+        CompositionLocalProvider(
+            LocalIsDarkTheme provides darkTheme,
+            LocalPureBlack provides usePureBlack,
+            LocalChartColors provides chartColors
+        ) {
+            content()
+        }
     }
 
     val view = LocalView.current

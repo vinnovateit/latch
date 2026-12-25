@@ -53,6 +53,7 @@ import com.vinnovateit.latch.core.model.LiveDataPoint
 import com.vinnovateit.latch.core.model.SessionSummary
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.GeistFontFamily
 
 @Composable
@@ -64,7 +65,7 @@ fun SpectrumCard(
   isLandscape: Boolean,
   onNavigateToStats: () -> Unit = {},
 ) {
-  val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+  val usePureBlack = LocalPureBlack.current
   val isDarkTheme = com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
   val isAmoledTheme = usePureBlack && isDarkTheme
 

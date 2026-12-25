@@ -1,5 +1,7 @@
 package com.vinnovateit.latch.features.stats.components
 
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,10 +73,9 @@ fun StatsList(
     sessionsForDay(portalHistory, selectedDateKey)
   }
 
-  val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+  val usePureBlack = LocalPureBlack.current
   val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
-  val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-  val (dlColor, ulColor) = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+  val (dlColor, ulColor) = LocalChartColors.current
   val layoutDirection = LocalLayoutDirection.current
   val density = LocalDensity.current
   var sessionsBlockReservedPx by remember { mutableIntStateOf(0) }

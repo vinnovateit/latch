@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vinnovateit.latch.core.portal.PortalHistoryClient
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.platform.LatchAppGraph
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 
 private const val PORTAL_HOST = PortalHistoryClient.DEFAULT_PORTAL_HOST
@@ -62,7 +63,7 @@ private fun isPortalUrl(url: String?): Boolean =
 fun PortalAccountScreen(
     onBackPressed: () -> Unit
 ) {
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val backgroundColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.background
 

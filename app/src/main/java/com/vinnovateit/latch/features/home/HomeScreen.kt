@@ -103,6 +103,7 @@ import com.vinnovateit.latch.features.wifi.background.ForegroundService
 import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
 import com.vinnovateit.latch.platform.ConnectionController
 import com.vinnovateit.latch.platform.LatchAppGraph
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LatchTheme
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 import com.vinnovateit.latch.ui.theme.GeistFontFamily
@@ -226,7 +227,7 @@ fun PortraitHomeScreen(
     val screenWidthPx = with(density) { LocalResources.current.displayMetrics.widthPixels.toFloat() }
     val buttonDiameterPx = screenWidthPx * 0.6f
     val colorScheme = MaterialTheme.colorScheme
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -404,7 +405,7 @@ fun PowerButtonOverlay(
         label = "powerIconScale"
     )
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -501,7 +502,7 @@ fun LandscapePowerButton(
         label = "landscapePowerIconScale"
     )
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
 

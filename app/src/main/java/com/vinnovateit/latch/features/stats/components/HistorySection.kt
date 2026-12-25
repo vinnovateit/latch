@@ -1,5 +1,7 @@
 package com.vinnovateit.latch.features.stats.components
 
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -131,7 +133,7 @@ private fun HistoryBarChartContent(
         return
     }
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
 
     val todayIdx = remember(chartItems) {
@@ -301,8 +303,7 @@ private fun HistoryBarChartContent(
             }
     }
 
-    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-    val (dlColor, ulColor) = StatsColorPalettes.resolveColors(chartPalette)
+    val (dlColor, ulColor) = LocalChartColors.current
 
     val currentYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
     val headerTitle = remember(chartItems, selectedIndex) {

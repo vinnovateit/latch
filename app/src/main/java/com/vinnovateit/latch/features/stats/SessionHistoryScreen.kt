@@ -64,6 +64,8 @@ import com.vinnovateit.latch.features.stats.components.DayAggregateListItem
 import com.vinnovateit.latch.features.stats.components.GameStatRow
 import com.vinnovateit.latch.features.stats.components.SessionHistorySkeletonLoader
 import com.vinnovateit.latch.features.stats.components.groupedItemShape
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 import com.vinnovateit.latch.ui.theme.GeistFontFamily
 import java.util.Calendar
@@ -111,11 +113,10 @@ fun SessionHistoryScreen(
 ) {
     val allDayRecords by statsViewModel.allDayRecords.collectAsStateWithLifecycle()
     val isSyncing by statsViewModel.isSyncing.collectAsStateWithLifecycle()
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val backgroundColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.background
-    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-    val (dlColor, ulColor) = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+    val (dlColor, ulColor) = LocalChartColors.current
     val haptic = LocalHapticFeedback.current
 
     var selectedFilter by remember { mutableStateOf(DateRangeFilter.ALL_TIME) }
