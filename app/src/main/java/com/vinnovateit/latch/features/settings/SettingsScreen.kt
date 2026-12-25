@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.vinnovateit.latch.common.ui.verticalScrollbar
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,6 +65,7 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.features.settings.components.CustomColorPickerDialog
 import com.vinnovateit.latch.features.settings.components.parseHexOrNull
+import com.vinnovateit.latch.ui.theme.AccentSeeds
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
@@ -154,6 +156,11 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
       modifier = Modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.surface)
+        .verticalScrollbar(
+          state = lazyListState,
+          topPadding = innerPadding.calculateTopPadding(),
+          bottomPadding = innerPadding.calculateBottomPadding()
+        )
     ) {
       // ACCOUNT
       item {
@@ -206,16 +213,8 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
                   title = "Accent Color",
                   subtitle = if (useMonochrome) "Monochrome" else accentColor,
                   trailingContent = {
-                    val colors = listOf(
-                      "Red" to Color(0xFFC01221),
-                      "Blue" to Color(0xFF005AC1),
-                      "Green" to Color(0xFF0F5223),
-                      "Purple" to Color(0xFF7D00B8),
-                      "Yellow" to Color(0xFFF5B300)
-                    )
-                    val customParsed = if (accentColor.startsWith("#")) parseHexOrNull(accentColor) else null
                     val selectedColor = if (useMonochrome) Color(0xFF808080)
-                        else (customParsed ?: colors.find { it.first == accentColor }?.second ?: Color(0xFFC01221))
+                        else AccentSeeds.forName(accentColor)
                     Box(
                       modifier = Modifier
                         .size(26.dp)
@@ -557,13 +556,7 @@ fun AccentColorPicker(
       )
     }
 
-    val colors = listOf(
-      "Red" to Color(0xFFC01221),
-      "Blue" to Color(0xFF005AC1),
-      "Green" to Color(0xFF0F5223),
-      "Purple" to Color(0xFF7D00B8),
-      "Yellow" to Color(0xFFF5B300)
-    )
+    val colors = AccentSeeds.ordered
 
     colors.forEach { (name, color) ->
       val isSelected = name == selectedColorName
@@ -734,8 +727,10 @@ fun SettingsActionBottomSheet(
   onDismiss: () -> Unit
 ) {
   val haptic = LocalHapticFeedback.current
+  val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
   ModalBottomSheet(
     onDismissRequest = onDismiss,
+    sheetState = sheetState,
     containerColor = MaterialTheme.colorScheme.surface,
     content = {
       Column(

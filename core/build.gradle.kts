@@ -64,6 +64,7 @@ kotlin {
         val desktopMain by getting
         val desktopTest by getting
 
+
         desktopMain.dependencies {
             // JVM has no built-in SQLite; Android does, so this stays desktop-only.
             api(libs.sqlite.bundled)
@@ -78,7 +79,15 @@ kotlin {
             implementation(kotlin("test"))
         }
 
-        val linuxX64Main by getting
+        // Shared native implementation. Explicit dependsOn: the default
+        // hierarchy does not link nativeMain into these targets here.
+        val nativeMain by creating {
+            dependsOn(commonMain.get())
+        }
+
+        val linuxX64Main by getting {
+            dependsOn(nativeMain)
+        }
         linuxX64Main.dependencies {
             // Bundled SQLite ships a linuxX64 klib, so Room needs no JNI here.
             api(libs.sqlite.bundled)
@@ -90,7 +99,9 @@ kotlin {
         }
 
         // Neither Room nor bundled SQLite ships a mingwX64 klib.
-        val mingwX64Main by getting
+        val mingwX64Main by getting {
+            dependsOn(nativeMain)
+        }
     }
 }
 

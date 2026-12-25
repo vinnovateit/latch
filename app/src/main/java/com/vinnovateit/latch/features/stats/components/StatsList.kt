@@ -1,5 +1,7 @@
 package com.vinnovateit.latch.features.stats.components
 
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.vinnovateit.latch.common.ui.verticalScrollbar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -52,7 +57,8 @@ fun StatsList(
   addSpacer: Boolean = false,
   contentPadding: PaddingValues = PaddingValues(0.dp),
   onNavigateToHistory: () -> Unit = {},
-  statsViewModel: StatsViewModel
+  statsViewModel: StatsViewModel,
+  lazyListState: LazyListState = rememberLazyListState()
 ) {
   val overviewMetrics by statsViewModel.overviewMetrics.collectAsStateWithLifecycle()
   val statsInsights by statsViewModel.statsInsights.collectAsStateWithLifecycle()
@@ -71,16 +77,20 @@ fun StatsList(
     sessionsForDay(portalHistory, selectedDateKey)
   }
 
-  val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+  val usePureBlack = LocalPureBlack.current
   val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
-  val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-  val (dlColor, ulColor) = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+  val (dlColor, ulColor) = LocalChartColors.current
   val layoutDirection = LocalLayoutDirection.current
   val density = LocalDensity.current
   var sessionsBlockReservedPx by remember { mutableIntStateOf(0) }
 
   LazyColumn(
-    modifier = modifier,
+    state = lazyListState,
+    modifier = modifier.verticalScrollbar(
+      state = lazyListState,
+      topPadding = contentPadding.calculateTopPadding(),
+      bottomPadding = contentPadding.calculateBottomPadding()
+    ),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding(),
       bottom = contentPadding.calculateBottomPadding() + 100.dp,

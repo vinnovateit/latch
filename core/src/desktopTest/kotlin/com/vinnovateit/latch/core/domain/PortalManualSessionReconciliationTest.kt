@@ -84,7 +84,6 @@ class PortalManualSessionReconciliationTest {
             statsDao = database.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = portalClient,
-            activeHandle = { ReconciliationWifiHandle },
         )
         repository.initialize()
 
@@ -165,7 +164,6 @@ class PortalManualSessionReconciliationTest {
             statsDao = database.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = portalClient,
-            activeHandle = { ReconciliationWifiHandle },
         )
         repository.initialize()
 

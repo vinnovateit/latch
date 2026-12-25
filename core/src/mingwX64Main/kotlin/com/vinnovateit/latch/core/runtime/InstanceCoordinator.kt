@@ -45,25 +45,12 @@ private val JSON = Json { encodeDefaults = true; ignoreUnknownKeys = false }
 private const val LISTEN_BACKLOG = 50
 private const val RESPONSE_BUFFER = 64 * 1024
 
-enum class AcquisitionFailureReason(val isTransitional: Boolean) {
-    IO_ERROR(false),
-    OWNER_START_FAILED(false),
-    INCOMPATIBLE_PROTOCOL(false),
-    METADATA_UNAVAILABLE(true),
-    TOKEN_UNAVAILABLE(true),
-    OWNER_TRANSITIONING(true),
-}
 
-sealed interface AcquireResult {
-    data class Owner(val coordinator: InstanceCoordinator) : AcquireResult
-    data class Existing(val client: InstanceClient, val metadata: OwnerMetadata) : AcquireResult
-    data class Failure(val message: String, val reason: AcquisitionFailureReason) : AcquireResult
-}
 
-class InstanceCoordinator private constructor(
+actual class InstanceCoordinator private constructor(
     private val files: SecureRuntimeFiles,
     private val serverFd: SOCKET,
-    val port: Int,
+    actual val port: Int,
     private val token: String,
     private val handler: suspend (InstanceRequest) -> InstanceResponse,
 ) : AutoCloseable {
@@ -114,8 +101,8 @@ class InstanceCoordinator private constructor(
         files.clearOwnerState()
     }
 
-    companion object {
-        fun tryAcquire(
+    actual companion object {
+        actual fun tryAcquire(
             dataDir: JFile,
             ownerKind: OwnerKind,
             handler: suspend (InstanceRequest) -> InstanceResponse,
@@ -202,10 +189,10 @@ private fun readLine(fd: SOCKET): String? {
     return null
 }
 
-class InstanceClient(private val port: Int, private val token: String) {
-    suspend fun send(
+actual class InstanceClient(private val port: Int, private val token: String) {
+    actual suspend fun send(
         command: RuntimeCommand,
-        arguments: Map<String, String> = emptyMap(),
+        arguments: Map<String, String>,
     ): InstanceResponse {
         val request = InstanceRequest(
             version = INSTANCE_PROTOCOL_VERSION,

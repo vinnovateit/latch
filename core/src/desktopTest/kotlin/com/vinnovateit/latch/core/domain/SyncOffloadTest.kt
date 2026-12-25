@@ -64,7 +64,6 @@ class SyncOffloadTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(Counters()),
             portalClient = PortalHistoryClient(BlockingTransport(entered, release)),
-            activeHandle = { Handle },
         )
         // Stands in for Dispatchers.Main: one thread, like the SDL UI loop.
         val caller = Dispatchers.Default.limitedParallelism(1, "fake-ui")

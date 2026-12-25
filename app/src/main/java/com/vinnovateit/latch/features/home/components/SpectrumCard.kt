@@ -41,7 +41,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +54,9 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.core.model.LiveDataPoint
 import com.vinnovateit.latch.core.model.SessionSummary
 import com.vinnovateit.latch.core.settings.SettingsManager
-import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
+import com.vinnovateit.latch.core.wifi.ConnectionStatus
+import com.vinnovateit.latch.platform.message
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
 @Composable
@@ -64,7 +68,7 @@ fun SpectrumCard(
   isLandscape: Boolean,
   onNavigateToStats: () -> Unit = {},
 ) {
-  val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+  val usePureBlack = LocalPureBlack.current
   val isDarkTheme = com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
   val isAmoledTheme = usePureBlack && isDarkTheme
 
@@ -75,6 +79,7 @@ fun SpectrumCard(
       .padding(horizontal = 24.dp)
       .padding(bottom = 24.dp)
       .fillMaxSize()
+      .clip(RoundedCornerShape(28.dp))
       .clickable { onNavigateToStats() },
     shape = RoundedCornerShape(28.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -175,6 +180,7 @@ fun SpectrumCard(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalAnimationApi::class)
 @Composable
 private fun StatusIndicator(connectionStatus: ConnectionStatus) {
+    val context = LocalContext.current
     Column(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.Center,
@@ -197,7 +203,7 @@ private fun StatusIndicator(connectionStatus: ConnectionStatus) {
           ) { status ->
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(92.dp)) {
               when (status) {
-                is ConnectionStatus.Companion.Connecting -> LoadingIndicator(
+                is ConnectionStatus.Connecting -> LoadingIndicator(
                   modifier = Modifier
                     .size(92.dp)
                     .graphicsLayer { alpha = 0.35f }
@@ -209,7 +215,8 @@ private fun StatusIndicator(connectionStatus: ConnectionStatus) {
                   modifier = Modifier.size(64.dp)
                 )
                 is ConnectionStatus.Failed -> {
-                    val isUnsupported = status.message.contains(stringResource(R.string.status_unsupported_network), ignoreCase = true)
+                    val isUnsupported = status.reason.message(context)
+                        .contains(stringResource(R.string.status_unsupported_network), ignoreCase = true)
                     Icon(
                       imageVector = if (isUnsupported) Icons.Rounded.QuestionMark else Icons.Rounded.Error,
                       contentDescription = stringResource(R.string.status_login_failed),
@@ -235,9 +242,9 @@ private fun StatusIndicator(connectionStatus: ConnectionStatus) {
         Text(
           text = when (status) {
             is ConnectionStatus.Idle -> stringResource(R.string.home_no_data_for_graph)
-            is ConnectionStatus.Companion.Connecting -> status.message.replace(".", "")
+            is ConnectionStatus.Connecting -> status.step.message(context).replace(".", "")
             is ConnectionStatus.Success -> stringResource(R.string.status_connected).replace(".", "")
-            is ConnectionStatus.Failed -> status.message.replace(".", "")
+            is ConnectionStatus.Failed -> status.reason.message(context).replace(".", "")
           },
           color = MaterialTheme.colorScheme.onSurfaceVariant,
           fontSize = 14.sp,

@@ -182,10 +182,11 @@ fun HistoryBarChart(
     val initialBarItem = remember(chartItems, todayIdx) {
         chartItems.getOrNull(todayIdx) as? HistoryChartItem.BarData
     }
-    var selectedIndex by remember(chartItems, todayIdx) {
+    var selectedTimestamp by remember { mutableStateOf<Long?>(null) }
+    var selectedIndex by remember {
         mutableIntStateOf(if (initialBarItem != null) todayIdx else -1)
     }
-    var displayedData by remember(chartItems, todayIdx) {
+    var displayedData by remember {
         mutableStateOf(
             if (initialBarItem != null) {
                 DesktopChartDetailState(
@@ -202,8 +203,31 @@ fun HistoryBarChart(
         )
     }
 
-    LaunchedEffect(initialBarItem) {
-        onSelectedDayChange?.invoke(initialBarItem?.timestamp)
+    LaunchedEffect(initialBarItem?.timestamp) {
+        if (selectedTimestamp == null && initialBarItem != null) {
+            selectedTimestamp = initialBarItem.timestamp
+            onSelectedDayChange?.invoke(initialBarItem.timestamp)
+        }
+    }
+
+    // Keep selection & displayed detail in sync with chartItems updates without snapping back to today.
+    LaunchedEffect(chartItems) {
+        val targetTs = selectedTimestamp ?: return@LaunchedEffect
+        val matchedIdx = chartItems.indexOfFirst {
+            it is HistoryChartItem.BarData && it.timestamp == targetTs
+        }
+        if (matchedIdx != -1) {
+            val matched = chartItems[matchedIdx] as HistoryChartItem.BarData
+            selectedIndex = matchedIdx
+            displayedData = DesktopChartDetailState(
+                usage = matched.usage,
+                label = matched.formattedDate.ifBlank {
+                    formatDate(matched.timestamp, "EEEE, MMMM d, yyyy")
+                },
+                sessionCount = matched.sessionCount,
+                durationFormatted = matched.durationFormatted,
+            )
+        }
     }
 
     LaunchedEffect(lazyListState, chartItems) {
@@ -225,7 +249,8 @@ fun HistoryBarChart(
             val layoutInfo = lazyListState.layoutInfo
             val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
             val visibleBars = layoutInfo.visibleItemsInfo.filter {
-                chartItems.getOrNull(it.index) is HistoryChartItem.BarData
+                val item = chartItems.getOrNull(it.index)
+                item is HistoryChartItem.BarData && (item.usage.rxBytes + item.usage.txBytes) > 0L
             }
             visibleBars.minByOrNull { item ->
                 val itemCenter = item.offset + item.size / 2
@@ -237,6 +262,7 @@ fun HistoryBarChart(
                 if (item != null) {
                     lastCenteredIndex = centerIdx
                     selectedIndex = centerIdx
+                    selectedTimestamp = item.timestamp
                     displayedData = DesktopChartDetailState(
                         usage = item.usage,
                         label = item.formattedDate.ifBlank {
@@ -483,7 +509,9 @@ fun HistoryBarChart(
 
             val onBarTap: (Int, HistoryChartItem.BarData) -> Unit = remember(chartItems, barWidth) {
                 { idx, item ->
+                    if (item.usage.rxBytes + item.usage.txBytes <= 0L) return@remember
                     selectedIndex = idx
+                    selectedTimestamp = item.timestamp
                     lastCenteredIndex = idx
                     onSelectedDayChange?.invoke(item.timestamp)
                     displayedData = DesktopChartDetailState(
@@ -646,17 +674,19 @@ private fun DesktopCanvasBar(
     onTap: () -> Unit,
 ) {
     val total = usage.rxBytes + usage.txBytes
-    val uploadFrac = if (total > 0) usage.txBytes.toFloat() / total.toFloat() else 0f
-    val emptyColor = if (isAmoled) Color(0xFF262626) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+    if (total <= 0L) {
+        // Leave empty spacing for days without data: no placeholder bar, no tap.
+        Spacer(modifier = modifier.width(barWidth).height(barAreaHeight))
+        return
+    }
+    val uploadFrac = usage.txBytes.toFloat() / total.toFloat()
 
     val density = LocalDensity.current
     val cornerRadius = remember(density) { with(density) { androidx.compose.ui.geometry.CornerRadius(4.dp.toPx(), 4.dp.toPx()) } }
-    val emptyCornerRadius = remember(density) { with(density) { androidx.compose.ui.geometry.CornerRadius(2.dp.toPx(), 2.dp.toPx()) } }
     val strokeWidth = remember(density) { with(density) { 1.5.dp.toPx() } }
     val strokeStyle = remember(strokeWidth) { androidx.compose.ui.graphics.drawscope.Stroke(width = strokeWidth) }
     val minBarHeightPx = remember(density) { with(density) { 6.dp.toPx() } }
     val minUlHeightPx = remember(density) { with(density) { 2.dp.toPx() } }
-    val emptyBarHeightPx = remember(density) { with(density) { 4.dp.toPx() } }
 
     Canvas(
         modifier = modifier
@@ -672,7 +702,7 @@ private fun DesktopCanvasBar(
             ),
     ) {
         val maxVal = maxUsage()
-        val currentFrac = if (maxVal > 0f && total > 0L) {
+        val currentFrac = if (maxVal > 0f) {
             val linearRatio = (total.toDouble() / maxVal.toDouble()).coerceIn(0.0, 1.0)
             val scaledRatio = kotlin.math.sqrt(linearRatio).toFloat()
             (0.04f + 0.92f * scaledRatio).coerceIn(0.04f, 0.96f)
@@ -682,63 +712,51 @@ private fun DesktopCanvasBar(
         val inset = if (isAmoled) strokeWidth / 2 else 0f
         val drawWidth = (size.width - inset * 2).coerceAtLeast(0f)
 
-        if (total > 0) {
-            val rawBarHeight = (size.height * currentFrac).coerceAtLeast(minBarHeightPx)
-            val drawHeight = (rawBarHeight - inset * 2).coerceAtLeast(0f)
-            val startY = size.height - rawBarHeight + inset
-            val topLeftOffset = Offset(inset, startY)
+        val rawBarHeight = (size.height * currentFrac).coerceAtLeast(minBarHeightPx)
+        val drawHeight = (rawBarHeight - inset * 2).coerceAtLeast(0f)
+        val startY = size.height - rawBarHeight + inset
+        val topLeftOffset = Offset(inset, startY)
 
-            val ulH = if (uploadFrac > 0f) (drawHeight * uploadFrac).coerceAtLeast(minUlHeightPx) else 0f
-            val dlH = (drawHeight - ulH).coerceAtLeast(0f)
+        val ulH = if (uploadFrac > 0f) (drawHeight * uploadFrac).coerceAtLeast(minUlHeightPx) else 0f
+        val dlH = (drawHeight - ulH).coerceAtLeast(0f)
 
-            if (ulH > 0f) {
-                if (isAmoled) {
-                    drawRoundRect(
-                        color = ulColor,
-                        topLeft = topLeftOffset,
-                        size = Size(drawWidth, ulH),
-                        cornerRadius = cornerRadius,
-                        style = strokeStyle,
-                    )
-                } else {
-                    drawRoundRect(
-                        color = ulColor,
-                        topLeft = topLeftOffset,
-                        size = Size(drawWidth, ulH),
-                        cornerRadius = cornerRadius,
-                    )
-                }
+        if (ulH > 0f) {
+            if (isAmoled) {
+                drawRoundRect(
+                    color = ulColor,
+                    topLeft = topLeftOffset,
+                    size = Size(drawWidth, ulH),
+                    cornerRadius = cornerRadius,
+                    style = strokeStyle,
+                )
+            } else {
+                drawRoundRect(
+                    color = ulColor,
+                    topLeft = topLeftOffset,
+                    size = Size(drawWidth, ulH),
+                    cornerRadius = cornerRadius,
+                )
             }
+        }
 
-            if (dlH > 0f) {
-                val dlTopY = topLeftOffset.y + ulH
-                if (isAmoled) {
-                    drawRoundRect(
-                        color = dlColor,
-                        topLeft = Offset(topLeftOffset.x, dlTopY),
-                        size = Size(drawWidth, dlH),
-                        cornerRadius = cornerRadius,
-                        style = strokeStyle,
-                    )
-                } else {
-                    drawRoundRect(
-                        color = dlColor,
-                        topLeft = Offset(topLeftOffset.x, dlTopY),
-                        size = Size(drawWidth, dlH),
-                        cornerRadius = cornerRadius,
-                    )
-                }
+        if (dlH > 0f) {
+            val dlTopY = topLeftOffset.y + ulH
+            if (isAmoled) {
+                drawRoundRect(
+                    color = dlColor,
+                    topLeft = Offset(topLeftOffset.x, dlTopY),
+                    size = Size(drawWidth, dlH),
+                    cornerRadius = cornerRadius,
+                    style = strokeStyle,
+                )
+            } else {
+                drawRoundRect(
+                    color = dlColor,
+                    topLeft = Offset(topLeftOffset.x, dlTopY),
+                    size = Size(drawWidth, dlH),
+                    cornerRadius = cornerRadius,
+                )
             }
-        } else {
-            val drawHeight = (emptyBarHeightPx - inset * 2).coerceAtLeast(0f)
-            val startY = size.height - emptyBarHeightPx + inset
-            val topLeftOffset = Offset(inset, startY)
-            drawRoundRect(
-                color = emptyColor,
-                topLeft = topLeftOffset,
-                size = Size(drawWidth, drawHeight),
-                cornerRadius = emptyCornerRadius,
-            )
         }
     }
 }

@@ -60,6 +60,15 @@ object LatchAppGraph {
         Platform.install(platform)
         SettingsManager.initialize(platform.settingsStore)
 
+        // One-time migration: onboarding completion used to live in the raw
+        // "app_prefs" file; SettingsManager (app_settings) is the source now.
+        if (!SettingsManager.hasSeenOnboarding.value &&
+            appContext.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+                .getBoolean("hasSeenOnboarding", false)
+        ) {
+            SettingsManager.setHasSeenOnboarding(true)
+        }
+
         val log = LatchFileLogger(com.vinnovateit.latch.core.mp.JFile(appContext.filesDir.path, "latch_verbose.log"))
         fileLogger = log
         val compositeLogger = CompositeLogger(listOf(platform.logger, log))

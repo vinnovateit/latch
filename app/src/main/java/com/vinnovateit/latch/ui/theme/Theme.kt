@@ -23,6 +23,15 @@ import com.materialkolor.dynamicColorScheme
 // Removed hardcoded schemes to use dynamic seed generation
 
 val LocalIsDarkTheme = compositionLocalOf { false }
+
+/**
+ * Settings resolved once at the theme root, read by leaf composables
+ * instead of every leaf collecting SettingsManager itself. The pure-black
+ * flag is the raw setting; combine with [LocalIsDarkTheme] at call sites.
+ */
+val LocalPureBlack = compositionLocalOf { false }
+
+val LocalChartColors = compositionLocalOf { Color(0xFFC01221) to Color(0xFF7D00B8) }
  
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -45,24 +54,7 @@ fun LatchTheme(
         else -> systemIsDark
     }
 
-    val parsedColor = if (accentColor.startsWith("#")) {
-        try {
-            val hex = accentColor.removePrefix("#")
-            if (hex.length == 6) Color(0xFF000000.toInt() or hex.toInt(16)) else null
-        } catch (_: Exception) { null }
-    } else null
-
-    val seedColor = when (accentColor) {
-        "Red" -> Color(0xFFC01221)
-        "Blue" -> Color(0xFF005AC1)
-        "Green" -> Color(0xFF0F5223)
-        "Purple" -> Color(0xFF7D00B8)
-        // Dropped from the picker, but still stored by anyone who chose it
-        // before, and still resolved by LatchWidget and the desktop seeds.
-        "Pink" -> Color(0xFFD81B60)
-        "Yellow" -> Color(0xFFF5B300)
-        else -> parsedColor ?: Color(0xFFC01221) // Red fallback
-    }
+    val seedColor = AccentSeeds.forName(accentColor)
 
     val currentStyle = try {
         PaletteStyle.valueOf(paletteStyle)
@@ -94,6 +86,7 @@ fun LatchTheme(
     }
 
     val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
 
     var colorScheme = baseColorScheme
 
@@ -111,13 +104,19 @@ fun LatchTheme(
         )
     }
 
-    CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
-        MaterialExpressiveTheme(
-            colorScheme = colorScheme,
-            motionScheme = MotionScheme.expressive(),
-            typography = AppTypography,
-            content = content
-        )
+    MaterialExpressiveTheme(
+        colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
+        typography = AppTypography
+    ) {
+        val chartColors = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+        CompositionLocalProvider(
+            LocalIsDarkTheme provides darkTheme,
+            LocalPureBlack provides usePureBlack,
+            LocalChartColors provides chartColors
+        ) {
+            content()
+        }
     }
 
     val view = LocalView.current

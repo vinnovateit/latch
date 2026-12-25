@@ -183,11 +183,12 @@ jobs:
         run: packaging/test-submit-winget.sh
 
   # macOS is the only place its platform layer can run for real: CoreWLAN,
-  # CoreLocation, the Keychain through Security.framework, networksetup, and
-  # jpackage's .app/.dmg. LATCH_MAC_NATIVE_TESTS=1 makes MacNativeIntegrationTest
-  # run here (and fail rather than skip if it cannot). Credentials written by the
-  # tests and smoke runs land in a throwaway Keychain, never the runner's login
-  # Keychain.
+  # CoreLocation, the Keychain through Security.framework, and networksetup.
+  # LATCH_MAC_NATIVE_TESTS=1 makes MacNativeIntegrationTest run here (and fail
+  # rather than skip if it cannot). Credentials written by the tests land in a
+  # throwaway Keychain, never the runner's login Keychain. (The JVM desktop
+  # target that used to package the .dmg here was removed; desktop ships the
+  # Linux/Windows native builds only.)
   macos:
 
     runs-on: macos-latest
@@ -217,31 +218,11 @@ jobs:
       - name: Test on macOS
         env:
           LATCH_MAC_NATIVE_TESTS: '1'
-        run: ./gradlew :core:desktopTest :desktop:desktopTest :cli:test :desktop:smoke
+        run: ./gradlew :core:desktopTest :cli:test
 
       # Gradle prints nothing per test; this shows the native tests really ran.
       - name: Show which macOS-native tests ran
         if: always()
         run: grep -h '<testsuite \|<testcase ' core/build/test-results/desktopTest/TEST-*.mac.*.xml
 
-      - name: Build the macOS disk image
-        run: ./gradlew :desktop:packageReleaseDmg
-
-      - name: Qualify the disk image
-        run: |
-          version="$(sed -n 's/^latchVersion=//p' gradle.properties)"
-          dmgs=(desktop/build/compose/binaries/main-release/dmg/*.dmg)
-          if [ "${#dmgs[@]}" -ne 1 ] || [ ! -f "${dmgs[0]}" ]; then
-            echo "Expected exactly one disk image, found: ${dmgs[*]}" >&2
-            exit 1
-          fi
-          packaging/qualify-macos-app.sh "$version" "${dmgs[0]}"
-
-      - name: Upload the unsigned disk image
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: macos-dmg-unsigned
-          path: desktop/build/compose/binaries/main-release/dmg/*.dmg
-          if-no-files-found: error
-          retention-days: 7
 

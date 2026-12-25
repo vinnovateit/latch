@@ -82,7 +82,7 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.common.ui.LeafOverlay
 import com.vinnovateit.latch.common.util.TooltipHint
 import com.vinnovateit.latch.core.credentials.RegistrationNumber
-import com.vinnovateit.latch.core.platform.android.StoredCredentials
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 import kotlinx.coroutines.launch
 
@@ -115,8 +115,8 @@ fun CredentialsScreen(
 
     LaunchedEffect(editMode) {
         if (editMode) {
-            regNo = StoredCredentials.getUserId(context)?.uppercase() ?: ""
-            password = StoredCredentials.getPassword(context) ?: ""
+            regNo = LatchAppGraph.platform.credentials.userId()?.uppercase() ?: ""
+            password = LatchAppGraph.platform.credentials.password() ?: ""
         }
     }
 
@@ -155,10 +155,16 @@ fun CredentialsScreen(
             }
             else -> {
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        StoredCredentials.saveCredentials(context, trimmedRegNo, password)
+                    val outcome = withContext(Dispatchers.IO) {
+                        com.vinnovateit.latch.core.portal.enrollCredentials(
+                            userId = trimmedRegNo,
+                            password = password,
+                            credentials = LatchAppGraph.platform.credentials,
+                            httpTransport = LatchAppGraph.platform.httpTransport,
+                            validateWhenOnline = false
+                        )
                     }
-                    if (saved) {
+                    if (outcome is com.vinnovateit.latch.core.portal.EnrollmentResult.Saved) {
                         onCredentialsSaved()
                     } else {
                         triggerError("Couldn't save credentials securely. Please try again.")

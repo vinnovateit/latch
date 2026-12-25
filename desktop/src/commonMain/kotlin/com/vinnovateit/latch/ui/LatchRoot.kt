@@ -208,49 +208,35 @@ fun LatchRoot(
                                     // captive-portal login path.
                                     credentialValidationError = null
                                     scope.launch {
-                                        // Offline: save without contacting the portal. Validation is
-                                        // impossible and must not block credential setup.
-                                        if (!platform.httpTransport.isOnline()) {
-                                            platform.credentials.save(userId, password).fold(
-                                                onSuccess = {
-                                                    hasCredentials = true
-                                                    editingCredentials = false
-                                                },
-                                                onFailure = {
-                                                    credentialValidationError = "Unable to save credentials securely."
-                                                },
-                                            )
-                                            return@launch
-                                        }
-                                        validatingCredentials = true
-                                        val result = kotlinx.coroutines.withContext(com.vinnovateit.latch.core.mp.ioDispatcher) {
-                                            com.vinnovateit.latch.core.portal.PortalHistoryClient(platform.httpTransport)
-                                                .validateCredentials(userId, password)
-                                        }
+                                        validatingCredentials = platform.httpTransport.isOnline()
+                                        val outcome = com.vinnovateit.latch.core.portal.enrollCredentials(
+                                            userId = userId,
+                                            password = password,
+                                            credentials = platform.credentials,
+                                            httpTransport = platform.httpTransport,
+                                            validateWhenOnline = true
+                                        )
                                         validatingCredentials = false
-                                        when {
-                                            result.isFailure -> credentialValidationError =
-                                                "Could not verify credentials: ${result.exceptionOrNull()?.message ?: "network error"}"
-                                            result.getOrNull() == false -> credentialValidationError =
-                                                "Incorrect registration number or password"
-                                            else -> platform.credentials.save(userId, password).fold(
-                                                onSuccess = {
-                                                    hasCredentials = true
-                                                    editingCredentials = false
+                                        when (outcome) {
+                                            is com.vinnovateit.latch.core.portal.EnrollmentResult.Saved -> {
+                                                hasCredentials = true
+                                                editingCredentials = false
+                                                if (outcome.validatedOnline) {
                                                     // Populate stats immediately after credentials are
                                                     // accepted (original PR #148 behaviour).
                                                     scope.launch {
                                                         sessions.syncPortalHistory(userId, password, force = true)
                                                     }
-                                                },
-                                                onFailure = {
-                                                    platform.notifier.notifyTransient(
-                                                        "Latch",
-                                                        "Unable to save credentials securely.",
-                                                        isError = true,
-                                                    )
-                                                },
-                                            )
+                                                }
+                                            }
+                                            is com.vinnovateit.latch.core.portal.EnrollmentResult.ValidationFailed ->
+                                                credentialValidationError =
+                                                    "Could not verify credentials: ${outcome.cause?.message ?: "network error"}"
+                                            is com.vinnovateit.latch.core.portal.EnrollmentResult.InvalidCredentials ->
+                                                credentialValidationError =
+                                                    "Incorrect registration number or password"
+                                            is com.vinnovateit.latch.core.portal.EnrollmentResult.SaveFailed ->
+                                                credentialValidationError = "Unable to save credentials securely."
                                         }
                                     }
                                 },
