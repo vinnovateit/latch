@@ -31,7 +31,7 @@ composeDesktopNative = "1.12.2-4"
 # desktop UI uses expressive APIs -- LoadingIndicator, ExperimentalMaterial3-
 # ExpressiveApi -- that only exist in the alpha line.
 composeMaterial3Mp = "1.14.0-alpha01"
-ksp = "2.3.15"
+ksp = "2.3.16"
 lifecycleMp = "2.11.0"
 kotlinxCoroutines = "1.11.0"
 kotlinxDateTime = "0.8.0"
