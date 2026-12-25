@@ -55,7 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.features.stats.components.SessionCard
 import com.vinnovateit.latch.features.stats.components.StatsList
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,7 +74,7 @@ private fun StatsTopBar(
     title = {
       Text(
         text = "Stats",
-        fontFamily = GeistFontFamily,
+        fontFamily = ModernizFontFamily,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp)
       )

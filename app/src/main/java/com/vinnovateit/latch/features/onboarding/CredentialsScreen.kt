@@ -83,7 +83,7 @@ import com.vinnovateit.latch.common.ui.LeafOverlay
 import com.vinnovateit.latch.common.util.TooltipHint
 import com.vinnovateit.latch.core.credentials.RegistrationNumber
 import com.vinnovateit.latch.platform.LatchAppGraph
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 import kotlinx.coroutines.launch
 
 /**
@@ -221,7 +221,7 @@ fun CredentialsScreen(
                         text = stringResource(id = R.string.credentials_title),
                         fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
-                        fontFamily = GeistFontFamily,
+                        fontFamily = SatoshiFontFamily,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
@@ -230,7 +230,7 @@ fun CredentialsScreen(
                     Text(
                         text = if (editMode) "Update your Wi-Fi details to stay connected" else stringResource(id = R.string.credentials_subtitle),
                         fontSize = if (editMode) 14.sp else 20.sp,
-                        fontFamily = GeistFontFamily,
+                        fontFamily = SatoshiFontFamily,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                         fontWeight = FontWeight.Medium
                     )
@@ -282,7 +282,7 @@ fun CredentialsScreen(
                     text = stringResource(id = R.string.credentials_title),
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = GeistFontFamily,
+                    fontFamily = SatoshiFontFamily,
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
@@ -291,7 +291,7 @@ fun CredentialsScreen(
                 Text(
                     text = if (editMode) "Update your Wi-Fi details to stay connected" else stringResource(id = R.string.credentials_subtitle),
                     fontSize = if (editMode) 14.sp else 20.sp,
-                    fontFamily = GeistFontFamily,
+                    fontFamily = SatoshiFontFamily,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     fontWeight = FontWeight.Medium,
                     textAlign = TextAlign.Center
@@ -395,7 +395,7 @@ private fun CredentialFormInputs(
             .focusRequester(regNoFocusRequester),
         textStyle = TextStyle(
             fontSize = 16.sp,
-            fontFamily = GeistFontFamily
+            fontFamily = SatoshiFontFamily
         ),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
@@ -426,7 +426,7 @@ private fun CredentialFormInputs(
                 .focusRequester(passwordFocusRequester),
             textStyle = TextStyle(
                 fontSize = 16.sp,
-                fontFamily = GeistFontFamily
+                fontFamily = SatoshiFontFamily
             ),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Password,
@@ -492,7 +492,7 @@ private fun SaveButton(
         Text(
             text = if (editMode) stringResource(id = R.string.update_credentials) else stringResource(id = R.string.save_credentials),
             fontSize = 18.sp,
-            fontFamily = GeistFontFamily,
+            fontFamily = SatoshiFontFamily,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 8.dp)
         )

@@ -33,7 +33,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.vinnovateit.latch.features.onboarding.components.SlideContent
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 
 private fun isNotificationPermissionGranted(context: Context): Boolean =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -82,7 +82,7 @@ fun NotificationPermissionPage(
     Box(modifier = Modifier.fillMaxSize()) {
         Text(
             text = slide.title,
-            fontFamily = GeistFontFamily,
+            fontFamily = SatoshiFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 28.sp,
             color = MaterialTheme.colorScheme.onSurface,
@@ -114,7 +114,7 @@ fun NotificationPermissionPage(
                     text = slide.description.text,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
                     textAlign = TextAlign.Center,
-                    fontFamily = GeistFontFamily
+                    fontFamily = SatoshiFontFamily
                 )
 
                 Spacer(modifier = Modifier.height(44.dp))
@@ -134,7 +134,7 @@ fun NotificationPermissionPage(
                     }
                     Text(
                         text = if (isGranted) "Permission Granted" else "Grant Permission",
-                        fontFamily = GeistFontFamily,
+                        fontFamily = SatoshiFontFamily,
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp
                     )
@@ -175,7 +175,7 @@ fun NotificationPermissionPageLandscape(slide: SlideContent, onPermissionGranted
             }
             Text(
                 if (isGranted) "Permission Granted" else "Grant Permission",
-                fontFamily = GeistFontFamily,
+                fontFamily = SatoshiFontFamily,
                 fontWeight = FontWeight.Bold,
                 fontSize = 16.sp
             )

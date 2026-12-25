@@ -67,7 +67,7 @@ import com.vinnovateit.latch.features.stats.components.groupedItemShape
 import com.vinnovateit.latch.ui.theme.LocalChartColors
 import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 import java.util.Calendar
 
 val historyFilters = listOf(
@@ -184,7 +184,7 @@ fun SessionHistoryScreen(
                 title = {
                     Text(
                         text = "Session History",
-                        fontFamily = GeistFontFamily,
+                        fontFamily = ModernizFontFamily,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp)
                     )

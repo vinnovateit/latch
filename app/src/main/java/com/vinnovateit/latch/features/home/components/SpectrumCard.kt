@@ -54,7 +54,7 @@ import com.vinnovateit.latch.core.model.SessionSummary
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
 import com.vinnovateit.latch.ui.theme.LocalPureBlack
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
 @Composable
 fun SpectrumCard(
@@ -92,7 +92,7 @@ fun SpectrumCard(
         Row(verticalAlignment = Alignment.Top) {
           Text(
             text = stringResource(id = R.string.home_network_statistics),
-            fontFamily = GeistFontFamily,
+            fontFamily = ModernizFontFamily,
             color = MaterialTheme.colorScheme.primary,
           )
         }

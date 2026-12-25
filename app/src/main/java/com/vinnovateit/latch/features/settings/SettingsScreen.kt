@@ -66,7 +66,7 @@ import com.vinnovateit.latch.features.settings.components.CustomColorPickerDialo
 import com.vinnovateit.latch.features.settings.components.parseHexOrNull
 import com.vinnovateit.latch.ui.theme.AccentSeeds
 import com.vinnovateit.latch.platform.LatchAppGraph
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +80,7 @@ private fun SettingsTopBar(
     title = {
       Text(
         text = "Settings",
-        fontFamily = GeistFontFamily,
+        fontFamily = ModernizFontFamily,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp)
       )
@@ -162,6 +162,7 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
           Column(modifier = Modifier.clip(shape = RoundedCornerShape(24.dp))) {
             SettingsItem(
               title = "Auto-login on Connect",
+              subtitle = "Automatically log in to VIT Wi-Fi",
               trailingContent = {
                 Switch(
                   checked = autoLogin,
@@ -175,6 +176,7 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
             Spacer(modifier = Modifier.height(2.dp))
             SettingsItem(
               title = "Update Credentials",
+              subtitle = "Change your registration number and password",
               onClick = { onNavigateToCredentials() }
             )
           }
@@ -263,6 +265,7 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
             Spacer(modifier = Modifier.height(2.dp))
             SettingsItem(
               title = "Haptic feedback",
+              subtitle = "Vibrate on interactions and button taps",
               trailingContent = {
                 Switch(
                   checked = hapticsEnabled,
@@ -425,6 +428,11 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
                   fontWeight = FontWeight.Bold,
                   color = MaterialTheme.colorScheme.onSurface
                 )
+                Text(
+                  text = "Use grayscale palette",
+                  style = MaterialTheme.typography.bodySmall,
+                  color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             Switch(
                 checked = useMonochrome,
@@ -580,9 +588,7 @@ fun AccentColorPicker(
 @Composable
 fun SettingsItem(
   title: String,
-  // Value captions and genuinely non-obvious explanations only; obvious
-  // rows pass nothing and render compact single-line.
-  subtitle: String? = null,
+  subtitle: String,
   trailingContent: @Composable () -> Unit = {},
   shape: Shape = RoundedCornerShape(4.dp),
   onClick: () -> Unit
@@ -602,7 +608,7 @@ fun SettingsItem(
     Row(
       verticalAlignment = Alignment.CenterVertically,
       modifier = Modifier
-        .padding(horizontal = 16.dp, vertical = 10.dp)
+        .padding(16.dp)
         .fillMaxWidth()
     ) {
 
@@ -610,7 +616,7 @@ fun SettingsItem(
         modifier = Modifier
           .weight(1f)
           .padding(end = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(1.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
       ) {
         Text(
           text = title,
@@ -619,13 +625,11 @@ fun SettingsItem(
           fontWeight = FontWeight.Medium,
           color = MaterialTheme.colorScheme.onSurface
         )
-        if (subtitle != null) {
-          Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-          )
-        }
+        Text(
+          text = subtitle,
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
       }
 
       Box(
@@ -667,7 +671,7 @@ fun SettingsSelectionBottomSheet(
         title,
         style = MaterialTheme.typography.headlineSmall.copy(
           fontWeight = FontWeight.Bold,
-          fontFamily = GeistFontFamily
+          fontFamily = ModernizFontFamily
         ),
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(horizontal = 16.dp)
@@ -731,7 +735,7 @@ fun SettingsActionBottomSheet(
           title,
           style = MaterialTheme.typography.titleLarge.copy(
             fontWeight = FontWeight.ExtraBold,
-            fontFamily = GeistFontFamily
+            fontFamily = ModernizFontFamily
           ),
           color = MaterialTheme.colorScheme.primary,
           textAlign = androidx.compose.ui.text.style.TextAlign.Center

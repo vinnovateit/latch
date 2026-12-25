@@ -26,7 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.vinnovateit.latch.R
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
 /** Below this width the top-bar menu stays the only navigation affordance. */
 internal val RailVisibleWidth = 600.dp
@@ -78,7 +78,7 @@ internal fun LatchNavigationRail(
                             Spacer(Modifier.size(8.dp))
                             Text(
                                 text = "LATCH",
-                                fontFamily = GeistFontFamily,
+                                fontFamily = ModernizFontFamily,
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }

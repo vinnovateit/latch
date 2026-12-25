@@ -13,14 +13,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vinnovateit.latch.features.onboarding.components.SlideContent
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 
 @Composable
 fun StandardSlidePage(slide: SlideContent) {
     Box(modifier = Modifier.fillMaxSize()) {
         Text(
             text = slide.title,
-            fontFamily = GeistFontFamily,
+            fontFamily = SatoshiFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 28.sp,
             color = MaterialTheme.colorScheme.onSurface,
@@ -54,7 +54,7 @@ fun StandardSlidePage(slide: SlideContent) {
                     text = slide.description,
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
                     textAlign = TextAlign.Center,
-                    fontFamily = GeistFontFamily
+                    fontFamily = SatoshiFontFamily
                 )
             }
         }
@@ -97,7 +97,7 @@ internal fun PageScaffoldLandscape(slide: SlideContent, content: @Composable Col
                 ) {
                     Text(
                         slide.title,
-                        fontFamily = GeistFontFamily,
+                        fontFamily = SatoshiFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 28.sp,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -107,7 +107,7 @@ internal fun PageScaffoldLandscape(slide: SlideContent, content: @Composable Col
                     Text(
                         slide.description,
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
-                        fontFamily = GeistFontFamily,
+                        fontFamily = SatoshiFontFamily,
                         textAlign = TextAlign.Start,
                     )
                 }

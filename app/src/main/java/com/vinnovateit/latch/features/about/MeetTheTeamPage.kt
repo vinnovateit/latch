@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.vinnovateit.latch.R
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
 import com.vinnovateit.latch.common.util.TooltipHint
 
 private fun openUrlSafely(context: Context, url: String, newTask: Boolean = false) {
@@ -170,7 +169,7 @@ fun MeetTheTeamPage(onBackClick: () -> Unit) {
                 Text(
                     text = "Meet The Team",
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        fontFamily = GeistFontFamily
+                        fontFamily = FontFamily(Font(R.font.outfit_variable))
                     ),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -305,7 +304,7 @@ fun TeamMemberCard(
             Text(
                 text = teamMember.name,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = GeistFontFamily,
+                    fontFamily = FontFamily(Font(R.font.moderniz)),
                     fontSize = 10.sp
                 ),
                 fontWeight = FontWeight.Bold,
@@ -319,7 +318,7 @@ fun TeamMemberCard(
             Text(
                 text = teamMember.role,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = GeistFontFamily
+                    fontFamily = FontFamily(Font(R.font.satoshi_regular))
                 ),
                 fontWeight = FontWeight.Normal,
                 color = MaterialTheme.colorScheme.primary,
@@ -382,7 +381,7 @@ fun ContributingSection() {
     Text(
         text = "Contribute",
         style = MaterialTheme.typography.headlineMedium.copy(
-            fontFamily = GeistFontFamily
+            fontFamily = FontFamily(Font(R.font.outfit_variable))
         ),
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
@@ -402,7 +401,7 @@ fun ContributingSection() {
     Text(
         text = "We welcome contributions. Visit our GitHub repository to get started.",
         style = MaterialTheme.typography.bodyMedium.copy(
-            fontFamily = GeistFontFamily
+            fontFamily = FontFamily(Font(R.font.satoshi_regular))
         ),
         textAlign = TextAlign.Center,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

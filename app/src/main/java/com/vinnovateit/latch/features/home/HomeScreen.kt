@@ -106,8 +106,8 @@ import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LatchTheme
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
-import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.ModernizFontFamily
+import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -632,7 +632,7 @@ fun TopBarSection(
                             style = MaterialTheme.typography.labelLarge,
                             color = if (isConnected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Bold,
-                            fontFamily = GeistFontFamily,
+                            fontFamily = SatoshiFontFamily,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     }
@@ -663,7 +663,7 @@ fun TopBarSection(
                     modifier = Modifier.width(200.dp),
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Settings", fontSize = 15.sp, fontFamily = GeistFontFamily) },
+                        text = { Text("Settings", fontSize = 15.sp, fontFamily = SatoshiFontFamily) },
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuExpanded = false
@@ -678,7 +678,7 @@ fun TopBarSection(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("How It Works", fontSize = 15.sp, fontFamily = GeistFontFamily) },
+                        text = { Text("How It Works", fontSize = 15.sp, fontFamily = SatoshiFontFamily) },
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuExpanded = false
@@ -693,7 +693,7 @@ fun TopBarSection(
                         }
                     )
                     DropdownMenuItem(
-                        text = { Text("Meet The Team", fontSize = 15.sp, fontFamily = GeistFontFamily) },
+                        text = { Text("Meet The Team", fontSize = 15.sp, fontFamily = SatoshiFontFamily) },
                         onClick = {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             menuExpanded = false
@@ -733,7 +733,7 @@ fun HowItWorksBottomSheet(onDismiss: () -> Unit) {
             Text(
                 text = "How it Works",
                 style = MaterialTheme.typography.headlineMedium,
-                fontFamily = GeistFontFamily,
+                fontFamily = ModernizFontFamily,
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.Bold,
@@ -771,7 +771,7 @@ fun HowItWorksBottomSheet(onDismiss: () -> Unit) {
                 Text(
                     text = "GOT IT",
                     fontSize = 18.sp,
-                    fontFamily = GeistFontFamily,
+                    fontFamily = SatoshiFontFamily,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -792,7 +792,7 @@ private fun HowItWorksRow(icon: androidx.compose.ui.graphics.vector.ImageVector,
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
-            fontFamily = GeistFontFamily,
+            fontFamily = SatoshiFontFamily,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(top = 0.dp)
         )
