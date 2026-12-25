@@ -64,6 +64,7 @@ kotlin {
         val desktopMain by getting
         val desktopTest by getting
 
+
         desktopMain.dependencies {
             // JVM has no built-in SQLite; Android does, so this stays desktop-only.
             api(libs.sqlite.bundled)

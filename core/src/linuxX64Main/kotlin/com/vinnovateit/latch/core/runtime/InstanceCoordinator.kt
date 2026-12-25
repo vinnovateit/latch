@@ -88,26 +88,13 @@ private const val RESPONSE_READ_TIMEOUT_MS = 25_000
 internal const val MAX_CONCURRENT_REQUESTS = 8
 internal const val MAX_PENDING_REQUESTS = 16
 
-enum class AcquisitionFailureReason(val isTransitional: Boolean) {
-    IO_ERROR(false),
-    OWNER_START_FAILED(false),
-    INCOMPATIBLE_PROTOCOL(false),
-    METADATA_UNAVAILABLE(true),
-    TOKEN_UNAVAILABLE(true),
-    OWNER_TRANSITIONING(true),
-}
 
-sealed interface AcquireResult {
-    data class Owner(val coordinator: InstanceCoordinator) : AcquireResult
-    data class Existing(val client: InstanceClient, val metadata: OwnerMetadata) : AcquireResult
-    data class Failure(val message: String, val reason: AcquisitionFailureReason) : AcquireResult
-}
 
-class InstanceCoordinator private constructor(
+actual class InstanceCoordinator private constructor(
     private val files: SecureRuntimeFiles,
     private val lockFd: Int,
     private val serverFd: Int,
-    val port: Int,
+    actual val port: Int,
     private val token: String,
     private val handler: suspend (InstanceRequest) -> InstanceResponse,
 ) : AutoCloseable {
@@ -202,8 +189,8 @@ class InstanceCoordinator private constructor(
         close(lockFd)
     }
 
-    companion object {
-        fun tryAcquire(
+    actual companion object {
+        actual fun tryAcquire(
             dataDir: JFile,
             ownerKind: OwnerKind,
             handler: suspend (InstanceRequest) -> InstanceResponse,
@@ -406,10 +393,10 @@ private fun connectWithTimeout(fd: Int, port: Int, timeoutMs: Int): Boolean {
     }
 }
 
-class InstanceClient(private val port: Int, private val token: String) {
-    suspend fun send(
+actual class InstanceClient(private val port: Int, private val token: String) {
+    actual suspend fun send(
         command: RuntimeCommand,
-        arguments: Map<String, String> = emptyMap(),
+        arguments: Map<String, String>,
     ): InstanceResponse {
         val request = InstanceRequest(
             version = INSTANCE_PROTOCOL_VERSION,
