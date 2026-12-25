@@ -179,8 +179,7 @@ fun LatchNavGraph(
                     val context = LocalContext.current
                     OnboardingScreen(
                         onComplete = {
-                            val prefs = context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
-                            prefs.edit { putBoolean("hasSeenOnboarding", true) }
+                            SettingsManager.setHasSeenOnboarding(true)
                             navController.navigate(LatchRoutes.HOME) {
                                 popUpTo(LatchRoutes.ONBOARDING) { inclusive = true }
                             }

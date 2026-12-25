@@ -24,7 +24,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vinnovateit.latch.R
-import com.vinnovateit.latch.core.platform.android.StoredCredentials
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.features.onboarding.components.SlideContent
 import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 
@@ -35,10 +35,10 @@ fun SetUpAccountPage(
     onCredentialsClick: () -> Unit
 ) {
     val context = LocalContext.current
-    var hasCreds by remember(credentialsExist) { mutableStateOf(credentialsExist || StoredCredentials.credentialsExist(context)) }
+    var hasCreds by remember(credentialsExist) { mutableStateOf(credentialsExist || LatchAppGraph.platform.credentials.exists()) }
 
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        hasCreds = StoredCredentials.credentialsExist(context)
+        hasCreds = LatchAppGraph.platform.credentials.exists()
         onPauseOrDispose { }
     }
 
@@ -155,10 +155,10 @@ fun SetUpAccountPageLandscape(
     onCredentialsClick: () -> Unit
 ) {
     val context = LocalContext.current
-    var hasCreds by remember(credentialsExist) { mutableStateOf(credentialsExist || StoredCredentials.credentialsExist(context)) }
+    var hasCreds by remember(credentialsExist) { mutableStateOf(credentialsExist || LatchAppGraph.platform.credentials.exists()) }
 
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        hasCreds = StoredCredentials.credentialsExist(context)
+        hasCreds = LatchAppGraph.platform.credentials.exists()
         onPauseOrDispose { }
     }
 

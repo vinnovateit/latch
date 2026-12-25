@@ -101,6 +101,7 @@ import com.vinnovateit.latch.core.stats.chartWindow
 import com.vinnovateit.latch.features.home.components.SpectrumCard
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
 import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
+import com.vinnovateit.latch.platform.ConnectionController
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.LatchTheme
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
@@ -151,25 +152,15 @@ fun HomeScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         statusTimerTrigger = System.currentTimeMillis()
 
-        val isWifiConnected = LatchAppGraph.platform.wifi.isConnectedToWifi()
-
-        if (!isConnected && (!LatchAppGraph.platform.wifi.isWifiEnabled() || !isWifiConnected)) {
+        if (ConnectionController.toggle(context, isConnected) ==
+            ConnectionController.Result.OpenWifiSettings
+        ) {
             val panelIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 Intent(Settings.Panel.ACTION_WIFI)
             } else {
                 Intent(Settings.ACTION_WIFI_SETTINGS)
             }
             context.startActivity(panelIntent)
-        } else if (isConnected) {
-            // setAutoLogin(false) dispatches ACTION_TRIGGER_LOGOUT itself --
-            // sending it manually here too used to fire the portal logout twice.
-            SettingsManager.setAutoLogin(false)
-        } else {
-            val intent = Intent(context, ForegroundService::class.java).apply {
-                action = ForegroundService.ACTION_TRIGGER_LOGIN_CHECK
-            }
-            context.startService(intent)
-            SettingsManager.setAutoLogin(true)
         }
     }
 

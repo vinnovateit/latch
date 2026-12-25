@@ -21,6 +21,13 @@ import java.util.concurrent.TimeUnit
 import com.vinnovateit.latch.core.settings.SettingsManager
 import kotlinx.coroutines.flow.first
 
+/** "Just now" / "12m" / "3h" — shared by the updater and the widget UI. */
+internal fun formatWidgetDuration(durationMillis: Long): String = when {
+  durationMillis < 60_000 -> "Just now"
+  durationMillis < 3_600_000 -> "${TimeUnit.MILLISECONDS.toMinutes(durationMillis)}m"
+  else -> "${TimeUnit.MILLISECONDS.toHours(durationMillis)}h"
+}
+
 class LatchWidgetUpdater(
   context: Context,
   params: WorkerParameters
@@ -89,11 +96,7 @@ class LatchWidgetUpdater(
           val connectedAt = liveSession.startTimeMillis
           val now = System.currentTimeMillis()
           val durationMillis = now - connectedAt
-          val durationString = when {
-            durationMillis < 60_000 -> "Just now"
-            durationMillis < 3_600_000 -> "${TimeUnit.MILLISECONDS.toMinutes(durationMillis)}m"
-            else -> "${TimeUnit.MILLISECONDS.toHours(durationMillis)}h"
-          }
+          val durationString = formatWidgetDuration(durationMillis)
           LatchWidgetState(
             status = applicationContext.getString(R.string.widget_status_connected),
             connectedDuration = durationString,

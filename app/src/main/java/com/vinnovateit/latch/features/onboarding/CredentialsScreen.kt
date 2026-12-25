@@ -82,7 +82,7 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.common.ui.LeafOverlay
 import com.vinnovateit.latch.common.util.TooltipHint
 import com.vinnovateit.latch.core.credentials.RegistrationNumber
-import com.vinnovateit.latch.core.platform.android.StoredCredentials
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 import kotlinx.coroutines.launch
 
@@ -115,8 +115,8 @@ fun CredentialsScreen(
 
     LaunchedEffect(editMode) {
         if (editMode) {
-            regNo = StoredCredentials.getUserId(context)?.uppercase() ?: ""
-            password = StoredCredentials.getPassword(context) ?: ""
+            regNo = LatchAppGraph.platform.credentials.userId()?.uppercase() ?: ""
+            password = LatchAppGraph.platform.credentials.password() ?: ""
         }
     }
 
@@ -156,7 +156,7 @@ fun CredentialsScreen(
             else -> {
                 scope.launch {
                     val saved = withContext(Dispatchers.IO) {
-                        StoredCredentials.saveCredentials(context, trimmedRegNo, password)
+                        LatchAppGraph.platform.credentials.save(trimmedRegNo, password).isSuccess
                     }
                     if (saved) {
                         onCredentialsSaved()

@@ -41,6 +41,7 @@ import androidx.glance.text.TextStyle
 import com.vinnovateit.latch.features.home.MainActivity
 import com.vinnovateit.latch.R
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
+import com.vinnovateit.latch.platform.ConnectionController
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.AccentSeeds
 import kotlinx.coroutines.delay
@@ -139,12 +140,7 @@ private fun LatchWidgetContent(state: LatchWidgetState) {
 
         if (state.isConnected) {
           val displayDuration = if (state.connectedAt > 0L) {
-            val durationMillis = System.currentTimeMillis() - state.connectedAt
-            when {
-              durationMillis < 60_000 -> "Just now"
-              durationMillis < 3_600_000 -> "${java.util.concurrent.TimeUnit.MILLISECONDS.toMinutes(durationMillis)}m"
-              else -> "${java.util.concurrent.TimeUnit.MILLISECONDS.toHours(durationMillis)}h"
-            }
+            formatWidgetDuration(System.currentTimeMillis() - state.connectedAt)
           } else {
             state.connectedDuration
           }
@@ -181,22 +177,13 @@ class ConnectAction : ActionCallback {
       glanceId: GlanceId,
       parameters: ActionParameters
     ) {
-      val prefs = getAppWidgetState(
-        context,
-        glanceId = glanceId,
-        definition = PreferencesGlanceStateDefinition,
-      )
-
-      val stateJson = prefs[LatchWidgetUpdater.WIDGET_STATE_PREF_KEY] ?: "{}"
-      val state = try {
-        Json.decodeFromString<LatchWidgetState>(stateJson)
-      } catch (e: Exception) {
-        LatchWidgetState()
-      }
-
-      val wifi = LatchAppGraph.platform.wifi
-
-      if (!state.isConnected && (!wifi.isWifiEnabled() || !wifi.isConnectedToWifi())) {
+      // Decide from the live session, not the (possibly stale) widget
+      // snapshot in `state`; the service enqueues its own widget updates
+      // on status change, so no settle delay is needed here.
+      val isConnected = LatchAppGraph.sessions.liveStatus.value != null
+      if (ConnectionController.toggle(context, isConnected) ==
+        ConnectionController.Result.OpenWifiSettings
+      ) {
           val wifiIntent = Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
               flags = Intent.FLAG_ACTIVITY_NEW_TASK
           }
@@ -204,17 +191,6 @@ class ConnectAction : ActionCallback {
           return
       }
 
-      val intent = Intent(context, ForegroundService::class.java).apply {
-        action = if (state.isConnected) {
-          ForegroundService.ACTION_TRIGGER_LOGOUT
-        } else {
-          ForegroundService.ACTION_TRIGGER_LOGIN_CHECK
-        }
-      }
-      context.startService(intent)
-
-      // Give the service a moment to act before updating the widget
-      delay(1500)
       LatchWidgetUpdater.enqueueOneTimeUpdate(context)
     }
   }

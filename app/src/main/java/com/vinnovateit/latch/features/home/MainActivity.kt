@@ -27,6 +27,7 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.vinnovateit.latch.core.settings.SettingsManager
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
 import com.vinnovateit.latch.features.wifi.manager.WiFiStatusViewModel
 import com.vinnovateit.latch.ui.theme.LatchTheme
@@ -61,9 +62,8 @@ class MainActivity : ComponentActivity() {
         }
         startService(serviceIntent)
 
-        val prefs = getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
-        val hasSeenOnboarding = prefs.getBoolean("hasSeenOnboarding", false)
-        val hasCredentials = com.vinnovateit.latch.core.platform.android.StoredCredentials.credentialsExist(this)
+        val hasSeenOnboarding = SettingsManager.hasSeenOnboarding.value
+        val hasCredentials = LatchAppGraph.platform.credentials.exists()
 
         // Someone who has finished onboarding but cleared their credentials only
         // needs the credentials screen back, not the whole slide deck again.
@@ -158,7 +158,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        wifiStatusViewModel.refreshStatus()
 
         appUpdateManager
             .appUpdateInfo
