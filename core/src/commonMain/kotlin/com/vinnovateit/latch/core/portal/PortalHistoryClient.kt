@@ -3,7 +3,6 @@ package com.vinnovateit.latch.core.portal
 import com.vinnovateit.latch.core.model.PortalSessionRecord
 import com.vinnovateit.latch.core.platform.HttpTransport
 import com.vinnovateit.latch.core.platform.Logger
-import com.vinnovateit.latch.core.platform.NetworkHandle
 import com.vinnovateit.latch.core.platform.Platform
 import com.vinnovateit.latch.core.platform.logger
 import com.vinnovateit.latch.core.mp.JUrl
@@ -125,19 +124,18 @@ class PortalHistoryClient(
      * Wi-Fi NIC). Always use the default/public route for account requests.
      * Only the captive-portal LOGIN binds to Wi-Fi, never account history.
      */
-    private fun openFor(url: JUrl, handle: NetworkHandle?): JHttpConnection =
+    private fun openFor(url: JUrl): JHttpConnection =
         transport.openPublic(url)
 
     fun fetchHistory(
         userId: String,
         password: String,
-        handle: NetworkHandle? = null,
         host: String = DEFAULT_PORTAL_HOST
     ): Result<List<PortalSessionRecord>> {
         return try {
             val mainUrl = JUrl("http://$host/registration/Main.jsp?wispId=1")
             logger.d(TAG, "Requesting portal history URL: $mainUrl")
-            val conn1 = openFor(mainUrl, handle)
+            val conn1 = openFor(mainUrl)
             conn1.connectTimeout = CONNECT_TIMEOUT_MS
             conn1.readTimeout = READ_TIMEOUT_MS
             conn1.instanceFollowRedirects = false
@@ -161,7 +159,7 @@ class PortalHistoryClient(
                 append("&submit=").append(urlEncode("Login", ))
             }
 
-            val conn2 = openFor(loginUrl, handle)
+            val conn2 = openFor(loginUrl)
             conn2.requestMethod = "POST"
             conn2.doOutput = true
             conn2.instanceFollowRedirects = false
@@ -198,7 +196,7 @@ class PortalHistoryClient(
 
             val filterUrl = JUrl("http://$host/registration/customerSessionHistory.do")
             logger.d(TAG, "Requesting portal history URL: $filterUrl")
-            val conn3 = openFor(filterUrl, handle)
+            val conn3 = openFor(filterUrl)
             conn3.requestMethod = "POST"
             conn3.doOutput = true
             conn3.instanceFollowRedirects = true
@@ -221,7 +219,7 @@ class PortalHistoryClient(
             if (records.isEmpty()) {
                 val fallbackUrl = JUrl("http://$host/registration/main.do?content_key=%2FCustomerSessionHistory.jsp")
                 logger.d(TAG, "Requesting portal history URL: $fallbackUrl")
-                val connFallback = openFor(fallbackUrl, handle)
+                val connFallback = openFor(fallbackUrl)
                 connFallback.requestMethod = "GET"
                 connFallback.instanceFollowRedirects = true
                 connFallback.connectTimeout = CONNECT_TIMEOUT_MS

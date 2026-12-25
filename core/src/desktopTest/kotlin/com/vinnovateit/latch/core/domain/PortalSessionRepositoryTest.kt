@@ -128,7 +128,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = throughput,
             portalClient = portalClient,
-            activeHandle = { TestWifiHandle },
         )
         repo.initialize()
 
@@ -188,7 +187,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = throughput,
             portalClient = portalClient,
-            activeHandle = { TestWifiHandle },
         )
         repo.initialize()
 
@@ -277,7 +275,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = PortalHistoryClient(dynamicTransport),
-            activeHandle = { TestWifiHandle },
         )
         repo.initialize()
 
@@ -299,9 +296,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = PortalHistoryClient(transport),
-            // Slow enough that both callers are inside the function together,
-            // which is what happens on a real cold start.
-            activeHandle = { Thread.sleep(200); TestWifiHandle },
         )
         repo.initialize()
 
@@ -325,7 +319,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = PortalHistoryClient(FakePortalTransport()),
-            activeHandle = { TestWifiHandle },
         )
         repo.initialize()
 
@@ -348,7 +341,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = PortalHistoryClient(transport),
-            activeHandle = { TestWifiHandle },
         )
         repo.initialize()
 
@@ -371,7 +363,6 @@ class PortalSessionRepositoryTest {
             statsDao = db.statsDao(),
             throughput = ThroughputMonitor(StubCounters()),
             portalClient = PortalHistoryClient(transport),
-            activeHandle = { null },
         )
         repo.initialize()
 

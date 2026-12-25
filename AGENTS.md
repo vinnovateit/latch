@@ -30,7 +30,7 @@
 - **CI Trigger Invariant**:
   - `android.yml` and `desktop.yml` run on `pull_request` targeting `main`. If PR branch has conflicts with `main`, GitHub cannot generate the merge ref, silently blocking CI from running. Always keep PR rebased/merged cleanly against `main`.
 - **Portal Credential Security (STRICT)**:
-  - **No Cellular Leaks**: Portal sync (`fetchHistory`) MUST bind directly to the Wi-Fi `NetworkHandle`. Never fall back to the default network on Android (which stays cellular on captive portals, leaking credentials in plaintext off-network).
+  - **No Cellular Leaks (portal login)**: Captive-portal login MUST bind directly to the Wi-Fi `NetworkHandle`. Never fall back to the default network on Android for portal login (which stays cellular on captive portals, leaking credentials in plaintext off-network). Sole exception (approved): account history sync (`fetchHistory`) and credential validation talk to the PUBLIC account host `136.233.9.110`, which the captive Wi-Fi NIC cannot route to at all (verified connection-refused when bound) — those use the default/public route to that pinned host only, so sync works without any campus connection. Never send credentials to any other host; reject action URLs whose host differs.
   - **Account WebView Host Gate**: The credential WebView must NEVER navigate to or inject credentials into non-portal hosts. Validate URL host (`136.233.9.110`) and delegate all non-portal links to external system browser via `platform.systemActions.openUrl`.
 - **Engine Network Handle Resolution**:
   - `LatchEngine` must resolve and cache `activeHandle()` even when starting already connected (when desktop pollers do not emit `WifiEvent.Available`), so subsequent `WifiEvent.Lost` triggers session teardown.
