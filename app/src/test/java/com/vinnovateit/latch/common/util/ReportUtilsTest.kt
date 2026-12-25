@@ -38,11 +38,16 @@ class ReportUtilsTest {
         assertTrue(html.contains("24BDS0155"))
         assertTrue(html.contains("VIT-Vellore"))
         assertTrue(html.contains("16 min 40 sec"))
-        assertTrue(html.contains("card"))
         assertTrue(html.contains("@media print"))
+        assertTrue(html.contains("@media(max-width"))
         assertTrue(html.contains("1 session"))
-        assertFalse(html.contains(" sess<"))
-        assertFalse(html.contains(" · "))
+        // Sorting: every header carries a sort key, cells carry sortable values.
+        assertTrue(html.contains("th data-k"))
+        assertTrue(html.contains("data-v=\"1000000\""))
+        // B/W only: Latch mark in black, no brand colors, no font bundling.
+        assertTrue(html.contains("fill=\"#111\""))
+        assertFalse(html.contains("c01221"))
+        assertFalse(html.contains("@font-face"))
     }
 
     @Test
@@ -59,8 +64,7 @@ class ReportUtilsTest {
         assertTrue(html.contains("<!DOCTYPE html>"))
         assertTrue(html.contains("No session data available."))
         assertTrue(html.contains("0 sessions"))
-        assertTrue(html.contains("N/A"))
-        assertFalse(html.contains("User: <strong>"))
+        assertFalse(html.contains("user "))
     }
 
     @Test

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import com.vinnovateit.latch.common.ui.verticalScrollbar
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -155,6 +156,11 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
       modifier = Modifier
         .fillMaxSize()
         .background(MaterialTheme.colorScheme.surface)
+        .verticalScrollbar(
+          state = lazyListState,
+          topPadding = innerPadding.calculateTopPadding(),
+          bottomPadding = innerPadding.calculateBottomPadding()
+        )
     ) {
       // ACCOUNT
       item {

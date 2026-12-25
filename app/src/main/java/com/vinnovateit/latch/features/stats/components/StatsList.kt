@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.vinnovateit.latch.common.ui.verticalScrollbar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -79,9 +81,15 @@ fun StatsList(
   val layoutDirection = LocalLayoutDirection.current
   val density = LocalDensity.current
   var sessionsBlockReservedPx by remember { mutableIntStateOf(0) }
+  val lazyListState = rememberLazyListState()
 
   LazyColumn(
-    modifier = modifier,
+    state = lazyListState,
+    modifier = modifier.verticalScrollbar(
+      state = lazyListState,
+      topPadding = contentPadding.calculateTopPadding(),
+      bottomPadding = contentPadding.calculateBottomPadding()
+    ),
     contentPadding = PaddingValues(
       top = contentPadding.calculateTopPadding(),
       bottom = contentPadding.calculateBottomPadding() + 100.dp,

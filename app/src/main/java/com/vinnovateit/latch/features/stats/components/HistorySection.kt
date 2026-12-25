@@ -136,44 +136,14 @@ private fun HistoryBarChartContent(
     val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
 
-    val todayIdx = remember(chartItems) {
-        val todayKey = formatDate(System.currentTimeMillis(), "yyyy-MM-dd")
-        val exact = chartItems.indexOfLast {
-            it is HistoryChartItem.BarData && formatDate(it.timestamp, "yyyy-MM-dd") == todayKey
-        }
-        val idx = if (exact != -1) exact else chartItems.indexOfLast { it is HistoryChartItem.BarData }
-        idx.coerceAtLeast(0)
-    }
+    val todayIdx = remember(chartItems) { findTodayBarIndex(chartItems) }
 
     val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = todayIdx)
     val coroutineScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
 
-    val (totalUsageDetail, overallMaxUsage) = remember(chartItems) {
-        var rx = 0L
-        var tx = 0L
-        var sessions = 0
-        var durationMs = 0L
-        var maxVal = 1L
-        for (item in chartItems) {
-            if (item is HistoryChartItem.BarData) {
-                val tot = item.usage.rxBytes + item.usage.txBytes
-                rx += item.usage.rxBytes
-                tx += item.usage.txBytes
-                sessions += item.sessionCount
-                durationMs += item.durationMillis
-                if (tot > maxVal) maxVal = tot
-            }
-        }
-        val detail = ChartDetailState(
-            usage = DataUsage(rx, tx),
-            label = "Total Data Usage",
-            sessionCount = sessions,
-            durationFormatted = formatDurationDynamic(durationMs)
-        )
-        Pair(detail, maxVal)
-    }
+    val (totalUsageDetail, overallMaxUsage) = remember(chartItems) { computeChartTotals(chartItems) }
 
     val initialBarItem = remember(chartItems, todayIdx) {
         chartItems.getOrNull(todayIdx) as? HistoryChartItem.BarData
@@ -186,34 +156,17 @@ private fun HistoryBarChartContent(
     }
     var displayedData by remember(chartItems, todayIdx) {
         mutableStateOf(
-            if (initialBarItem != null) {
-                ChartDetailState(
-                    usage = initialBarItem.usage,
-                    label = initialBarItem.formattedDate.ifBlank {
-                        formatDisplayDate(initialBarItem.timestamp)
-                    },
-                    sessionCount = initialBarItem.sessionCount,
-                    durationFormatted = initialBarItem.durationFormatted
-                )
-            } else {
-                totalUsageDetail
-            }
+            if (initialBarItem != null) barToChartDetail(initialBarItem) else totalUsageDetail
         )
     }
 
     var visibleMaxUsage by remember { mutableLongStateOf(overallMaxUsage) }
     LaunchedEffect(chartItems, lazyListState) {
         snapshotFlow {
-            val visible = lazyListState.layoutInfo.visibleItemsInfo
-            var maxV = 1L
-            for (i in 0 until visible.size) {
-                val item = chartItems.getOrNull(visible[i].index)
-                if (item is HistoryChartItem.BarData) {
-                    val tot = item.usage.rxBytes + item.usage.txBytes
-                    if (tot > maxV) maxV = tot
-                }
-            }
-            maxV
+            computeVisibleMaxUsage(
+                chartItems = chartItems,
+                visibleIndices = lazyListState.layoutInfo.visibleItemsInfo.map { it.index }
+            )
         }.distinctUntilChanged().collect {
             visibleMaxUsage = it
         }
@@ -233,39 +186,8 @@ private fun HistoryBarChartContent(
         snapshotFlow {
             val layoutInfo = lazyListState.layoutInfo
             val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2
-            val visibleItems = layoutInfo.visibleItemsInfo
-            var closestBarIdx = -1
-            var minBarDist = Int.MAX_VALUE
-            for (i in 0 until visibleItems.size) {
-                val itemInfo = visibleItems[i]
-                if (chartItems.getOrNull(itemInfo.index) is HistoryChartItem.BarData) {
-                    val itemCenter = itemInfo.offset + itemInfo.size / 2
-                    val dist = kotlin.math.abs(itemCenter - viewportCenter)
-                    if (dist < minBarDist) {
-                        minBarDist = dist
-                        closestBarIdx = itemInfo.index
-                    }
-                }
-            }
-            if (closestBarIdx == -1 && visibleItems.isNotEmpty()) {
-                var closestAny = -1
-                var minAnyDist = Int.MAX_VALUE
-                for (i in 0 until visibleItems.size) {
-                    val itemInfo = visibleItems[i]
-                    val itemCenter = itemInfo.offset + itemInfo.size / 2
-                    val dist = kotlin.math.abs(itemCenter - viewportCenter)
-                    if (dist < minAnyDist) {
-                        minAnyDist = dist
-                        closestAny = itemInfo.index
-                    }
-                }
-                if (closestAny != -1) {
-                    val prevBar = (closestAny downTo 0).firstOrNull { chartItems.getOrNull(it) is HistoryChartItem.BarData }
-                    val nextBar = (closestAny until chartItems.size).firstOrNull { chartItems.getOrNull(it) is HistoryChartItem.BarData }
-                    closestBarIdx = prevBar ?: nextBar ?: -1
-                }
-            }
-            closestBarIdx
+            val slots = layoutInfo.visibleItemsInfo.map { VisibleBarSlot(it.index, it.offset, it.size) }
+            findCenteredBarIndex(chartItems, slots, viewportCenter)
         }.distinctUntilChanged().collect { centerIdx ->
             if (centerIdx != -1 && centerIdx != lastCenteredIndex) {
                 val item = chartItems.getOrNull(centerIdx) as? HistoryChartItem.BarData
@@ -275,15 +197,7 @@ private fun HistoryBarChartContent(
                     }
                     lastCenteredIndex = centerIdx
                     selectedIndex = centerIdx
-                    val formattedDate = item.formattedDate.ifBlank {
-                        formatDisplayDate(item.timestamp)
-                    }
-                    displayedData = ChartDetailState(
-                        usage = item.usage,
-                        label = formattedDate,
-                        sessionCount = item.sessionCount,
-                        durationFormatted = item.durationFormatted
-                    )
+                    displayedData = barToChartDetail(item)
                     onSelectedDayChange?.invoke(item.timestamp)
                 }
             }
@@ -307,13 +221,7 @@ private fun HistoryBarChartContent(
 
     val currentYear = remember { java.util.Calendar.getInstance().get(java.util.Calendar.YEAR) }
     val headerTitle = remember(chartItems, selectedIndex) {
-        val selectedItem = chartItems.getOrNull(selectedIndex) as? HistoryChartItem.BarData
-        val ts = selectedItem?.timestamp
-            ?: chartItems.filterIsInstance<HistoryChartItem.BarData>().lastOrNull()?.timestamp
-            ?: System.currentTimeMillis()
-        val year = formatDate(ts, "yyyy").toIntOrNull() ?: currentYear
-        val pattern = if (year == currentYear) "MMMM" else "MMMM yyyy"
-        formatDate(ts, pattern)
+        chartHeaderMonthTitle(chartItems, selectedIndex, currentYear)
     }
 
     var showDatePicker by remember { mutableStateOf(false) }
