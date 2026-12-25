@@ -184,7 +184,7 @@ fun SessionHistoryScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        text = "Session History",
+                        text = "History",
                         fontFamily = ModernizFontFamily,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp)

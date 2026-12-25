@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.vinnovateit.latch.common.ui.verticalScrollbar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +57,8 @@ fun StatsList(
   addSpacer: Boolean = false,
   contentPadding: PaddingValues = PaddingValues(0.dp),
   onNavigateToHistory: () -> Unit = {},
-  statsViewModel: StatsViewModel
+  statsViewModel: StatsViewModel,
+  lazyListState: LazyListState = rememberLazyListState()
 ) {
   val overviewMetrics by statsViewModel.overviewMetrics.collectAsStateWithLifecycle()
   val statsInsights by statsViewModel.statsInsights.collectAsStateWithLifecycle()
@@ -81,7 +83,6 @@ fun StatsList(
   val layoutDirection = LocalLayoutDirection.current
   val density = LocalDensity.current
   var sessionsBlockReservedPx by remember { mutableIntStateOf(0) }
-  val lazyListState = rememberLazyListState()
 
   LazyColumn(
     state = lazyListState,

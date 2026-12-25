@@ -67,6 +67,9 @@ internal fun computeVisibleMaxUsage(
     return maxV
 }
 
+private fun isPopulatedBar(item: HistoryChartItem?): Boolean =
+    item is HistoryChartItem.BarData && (item.usage.rxBytes + item.usage.txBytes) > 0L
+
 internal fun findCenteredBarIndex(
     chartItems: List<HistoryChartItem>,
     visibleSlots: List<VisibleBarSlot>,
@@ -75,7 +78,7 @@ internal fun findCenteredBarIndex(
     var closestBarIdx = -1
     var minBarDist = Int.MAX_VALUE
     for (slot in visibleSlots) {
-        if (chartItems.getOrNull(slot.index) is HistoryChartItem.BarData) {
+        if (isPopulatedBar(chartItems.getOrNull(slot.index))) {
             val itemCenter = slot.offset + slot.size / 2
             val dist = abs(itemCenter - viewportCenter)
             if (dist < minBarDist) {
@@ -96,8 +99,8 @@ internal fun findCenteredBarIndex(
             }
         }
         if (closestAny != -1) {
-            val prevBar = (closestAny downTo 0).firstOrNull { chartItems.getOrNull(it) is HistoryChartItem.BarData }
-            val nextBar = (closestAny until chartItems.size).firstOrNull { chartItems.getOrNull(it) is HistoryChartItem.BarData }
+            val prevBar = (closestAny downTo 0).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
+            val nextBar = (closestAny until chartItems.size).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
             closestBarIdx = prevBar ?: nextBar ?: -1
         }
     }

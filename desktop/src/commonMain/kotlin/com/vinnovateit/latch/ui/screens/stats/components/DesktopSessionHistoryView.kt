@@ -154,7 +154,7 @@ fun DesktopSessionHistoryView(
 
     Column(modifier = Modifier.fillMaxSize()) {
         LatchDetailHeader(
-            title = "Session History",
+            title = "History",
             onBack = onBack,
             actions = {
                 Box {

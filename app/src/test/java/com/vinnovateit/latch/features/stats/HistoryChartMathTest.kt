@@ -83,6 +83,15 @@ class HistoryChartMathTest {
         // Only separator visible -> falls back to nearest bar in chartItems
         val headerOnly = listOf(VisibleBarSlot(index = 1, offset = 40, size = 40))
         assertEquals(0, findCenteredBarIndex(items, headerOnly, viewportCenter = 60))
+
+        // Zero-byte bar is skipped in favor of nearest populated bar
+        val withEmpty = listOf(bar(8, 10, 10), bar(9, 0, 0), bar(10, 20, 20))
+        val emptySlots = listOf(
+            VisibleBarSlot(index = 0, offset = 0, size = 40),
+            VisibleBarSlot(index = 1, offset = 40, size = 40),
+            VisibleBarSlot(index = 2, offset = 80, size = 40)
+        )
+        assertEquals(0, findCenteredBarIndex(withEmpty, emptySlots, viewportCenter = 60))
     }
 
     @Test
