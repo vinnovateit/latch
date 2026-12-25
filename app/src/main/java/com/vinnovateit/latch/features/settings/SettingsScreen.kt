@@ -64,6 +64,7 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.features.settings.components.CustomColorPickerDialog
 import com.vinnovateit.latch.features.settings.components.parseHexOrNull
+import com.vinnovateit.latch.ui.theme.AccentSeeds
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 
@@ -206,16 +207,8 @@ fun SettingsScreen(onBackClick: () -> Unit, onNavigateToCredentials: () -> Unit)
                   title = "Accent Color",
                   subtitle = if (useMonochrome) "Monochrome" else accentColor,
                   trailingContent = {
-                    val colors = listOf(
-                      "Red" to Color(0xFFC01221),
-                      "Blue" to Color(0xFF005AC1),
-                      "Green" to Color(0xFF0F5223),
-                      "Purple" to Color(0xFF7D00B8),
-                      "Yellow" to Color(0xFFF5B300)
-                    )
-                    val customParsed = if (accentColor.startsWith("#")) parseHexOrNull(accentColor) else null
                     val selectedColor = if (useMonochrome) Color(0xFF808080)
-                        else (customParsed ?: colors.find { it.first == accentColor }?.second ?: Color(0xFFC01221))
+                        else AccentSeeds.forName(accentColor)
                     Box(
                       modifier = Modifier
                         .size(26.dp)
@@ -557,13 +550,7 @@ fun AccentColorPicker(
       )
     }
 
-    val colors = listOf(
-      "Red" to Color(0xFFC01221),
-      "Blue" to Color(0xFF005AC1),
-      "Green" to Color(0xFF0F5223),
-      "Purple" to Color(0xFF7D00B8),
-      "Yellow" to Color(0xFFF5B300)
-    )
+    val colors = AccentSeeds.ordered
 
     colors.forEach { (name, color) ->
       val isSelected = name == selectedColorName

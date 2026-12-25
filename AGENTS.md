@@ -19,14 +19,14 @@
 
 ## 3. Database & Target Separation
 - **Room Multiplatform**: Room expect/actual database constructors live in `commonMain` with target compilers assigned via `dependencies { add("kspDesktop", ...) ; add("kspAndroid", ...) }`.
-- **Desktop Module**: JVM Compose desktop application configured with jpackage native distribution bundlers.
+- **Desktop Module**: Native Compose desktop application (linuxX64/mingwX64, SDL3 + Skia) built via the compose-desktop-native bridge. There is no JVM desktop target; shared native sources live in `nativeMain`, per-target source sets hold only genuinely platform-specific files.
 - **CLI Module**: Lightweight JVM-only application independent of GUI dependencies.
 
 ## 4. Security Invariants, Network Isolation & CI Gates (Mandated via PR #142)
 - **Local CI Validation Commands (Run before push/completion)**:
   - Android: `./gradlew assembleDebug testDebugUnitTest :app:lintDebug`
-  - Desktop & Core: `./gradlew :desktop:compileKotlinDesktop :core:desktopTest :cli:build`
-  - Smoke tests: `./gradlew :core:desktopTest :cli:test :desktop:smoke`
+  - Desktop & Core: `./gradlew :desktop:compileKotlinLinuxX64 :core:desktopTest :cli:build`
+  - Smoke tests: `./gradlew :core:desktopTest :cli:test :desktop:linuxX64Test`
 - **CI Trigger Invariant**:
   - `android.yml` and `desktop.yml` run on `pull_request` targeting `main`. If PR branch has conflicts with `main`, GitHub cannot generate the merge ref, silently blocking CI from running. Always keep PR rebased/merged cleanly against `main`.
 - **Portal Credential Security (STRICT)**:

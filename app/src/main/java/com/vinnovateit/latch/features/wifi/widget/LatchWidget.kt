@@ -42,6 +42,7 @@ import com.vinnovateit.latch.features.home.MainActivity
 import com.vinnovateit.latch.R
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
 import com.vinnovateit.latch.platform.LatchAppGraph
+import com.vinnovateit.latch.ui.theme.AccentSeeds
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -90,13 +91,7 @@ private fun LatchWidgetContent(state: LatchWidgetState) {
   val context = LocalContext.current
   val useDynamicColors = state.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-  val seedColor = when (state.accentColor) {
-    "Blue" -> Color(0xFF005AC1)
-    "Green" -> Color(0xFF0F5223)
-    "Purple" -> Color(0xFF7D00B8)
-    "Pink" -> Color(0xFFD81B60)
-    else -> Color(0xFFC01221) // Red
-  }
+  val seedColor = AccentSeeds.forName(state.accentColor)
 
   val colors = if (useDynamicColors) {
     ColorProviders(
