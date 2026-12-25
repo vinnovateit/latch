@@ -13,8 +13,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.vinnovateit.latch.common.ui.HandsConnectAnimation
-import com.vinnovateit.latch.ui.theme.ModernizFontFamily
-import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
+import com.vinnovateit.latch.ui.theme.GeistFontFamily
+import com.vinnovateit.latch.ui.theme.GeistFontFamily
 
 @Composable
 fun WelcomeToLatchPage() {
@@ -26,7 +26,7 @@ fun WelcomeToLatchPage() {
             style = MaterialTheme.typography.displayMedium.copy(
                 fontSize = 32.sp,
                 lineHeight = 1.6.em,
-                fontFamily = ModernizFontFamily,
+                fontFamily = GeistFontFamily,
                 fontWeight = FontWeight.Bold
             ),
             textAlign = TextAlign.Start,
@@ -43,7 +43,7 @@ fun WelcomeToLatchPage() {
             style = MaterialTheme.typography.bodyLarge.copy(
                 fontSize = 16.sp,
                 lineHeight = 24.sp,
-                fontFamily = SatoshiFontFamily,
+                fontFamily = GeistFontFamily,
                 fontWeight = FontWeight.Medium
             ),
             textAlign = TextAlign.Start,
@@ -76,7 +76,7 @@ fun WelcomeToLatchPageLandscape() {
                     style = MaterialTheme.typography.displayMedium.copy(
                         fontSize = 32.sp,
                         lineHeight = 1.6.em,
-                        fontFamily = ModernizFontFamily,
+                        fontFamily = GeistFontFamily,
                         fontWeight = FontWeight.Bold
                     )
                 )
@@ -85,7 +85,7 @@ fun WelcomeToLatchPageLandscape() {
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
-                        fontFamily = SatoshiFontFamily,
+                        fontFamily = GeistFontFamily,
                         fontWeight = FontWeight.Medium
                     ),
                     modifier = Modifier.padding(top = 16.dp)

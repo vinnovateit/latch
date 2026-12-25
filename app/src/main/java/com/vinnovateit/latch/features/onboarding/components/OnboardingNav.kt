@@ -46,7 +46,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.vinnovateit.latch.common.ui.VinnovateITLogo
-import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
+import com.vinnovateit.latch.ui.theme.GeistFontFamily
 
 @OptIn(
     ExperimentalFoundationApi::class,
@@ -140,7 +140,7 @@ fun LatchSetupBottomBar(
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = FontWeight.Medium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontFamily = SatoshiFontFamily,
+                                    fontFamily = GeistFontFamily,
                                     modifier = Modifier.padding(start = if (onBackClicked != null) 0.dp else 16.dp)
                                 )
                             }
@@ -278,7 +278,7 @@ fun LandscapeFloatingNavControls(
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = SatoshiFontFamily
+                            fontFamily = GeistFontFamily
                         )
                     }
                 }

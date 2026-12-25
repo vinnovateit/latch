@@ -285,7 +285,7 @@ private fun SessionRateGraph(
         DateFormat.getTimeFormat(context)
     }
     val satoshiTypeface = remember(context) {
-        androidx.core.content.res.ResourcesCompat.getFont(context, com.vinnovateit.latch.R.font.satoshi_regular) ?: Typeface.DEFAULT
+        androidx.core.content.res.ResourcesCompat.getFont(context, com.vinnovateit.latch.R.font.geist_regular) ?: Typeface.DEFAULT
     }
 
     Box(

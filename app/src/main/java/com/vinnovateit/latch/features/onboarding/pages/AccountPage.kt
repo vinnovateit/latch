@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.vinnovateit.latch.R
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.features.onboarding.components.SlideContent
-import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
+import com.vinnovateit.latch.ui.theme.GeistFontFamily
 
 @Composable
 fun SetUpAccountPage(
@@ -52,7 +52,7 @@ fun SetUpAccountPage(
     ) {
         Text(
             text = slide.title,
-            fontFamily = SatoshiFontFamily,
+            fontFamily = GeistFontFamily,
             fontWeight = FontWeight.SemiBold,
             fontSize = 28.sp,
             color = MaterialTheme.colorScheme.onSurface,
@@ -84,7 +84,7 @@ fun SetUpAccountPage(
                 text = slide.description.text,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp),
                 textAlign = TextAlign.Center,
-                fontFamily = SatoshiFontFamily
+                fontFamily = GeistFontFamily
             )
 
             Spacer(modifier = Modifier.height(44.dp))
@@ -107,7 +107,7 @@ fun SetUpAccountPage(
                 }
                 Text(
                     text = if (hasCreds) "Credentials Set" else "Set Up Credentials",
-                    fontFamily = SatoshiFontFamily,
+                    fontFamily = GeistFontFamily,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -182,7 +182,7 @@ fun SetUpAccountPageLandscape(
             }
             Text(
                 if (hasCreds) "Credentials Set" else "Set Up Credentials",
-                fontFamily = SatoshiFontFamily,
+                fontFamily = GeistFontFamily,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
