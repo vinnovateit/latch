@@ -1,7 +1,6 @@
 package com.vinnovateit.latch.core.stats
 
 import com.vinnovateit.latch.core.model.PortalSessionRecord
-import com.vinnovateit.latch.core.mp.JOutputStream as OutputStream
 import com.vinnovateit.latch.core.mp.KSimpleDateFormat as SimpleDateFormat
 import com.vinnovateit.latch.core.mp.KDate as Date
 import com.vinnovateit.latch.core.mp.KLocale as Locale

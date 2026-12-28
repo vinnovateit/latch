@@ -24,10 +24,9 @@ import kotlinx.coroutines.launch
  * cold-launch check needs a working engine immediately, not after a Service
  * happens to start first.
  *
- * ForegroundService drives this engine now. LatchTileService/LatchWidget/
- * MainActivity still read Android's own ConnectionStatusManager/
- * SessionRepository, kept in sync by ForegroundService's bridge
- * (EngineStatusBridge.kt) until they're repointed directly at this engine.
+ * ForegroundService drives this engine now. Consumers read
+ * LatchAppGraph.engine.status directly for login state, while
+ * SessionRepository remains the source of truth for session/stats tracking.
  */
 object LatchAppGraph {
     private var _engine: LatchEngine? = null

@@ -155,16 +155,10 @@ fun CredentialsScreen(
             }
             else -> {
                 scope.launch {
-                    val outcome = withContext(Dispatchers.IO) {
-                        com.vinnovateit.latch.core.portal.enrollCredentials(
-                            userId = trimmedRegNo,
-                            password = password,
-                            credentials = LatchAppGraph.platform.credentials,
-                            httpTransport = LatchAppGraph.platform.httpTransport,
-                            validateWhenOnline = false
-                        )
+                    val saved = withContext(Dispatchers.IO) {
+                        LatchAppGraph.platform.credentials.save(trimmedRegNo, password).isSuccess
                     }
-                    if (outcome is com.vinnovateit.latch.core.portal.EnrollmentResult.Saved) {
+                    if (saved) {
                         onCredentialsSaved()
                     } else {
                         triggerError("Couldn't save credentials securely. Please try again.")

@@ -75,36 +75,15 @@ internal fun findCenteredBarIndex(
     visibleSlots: List<VisibleBarSlot>,
     viewportCenter: Int
 ): Int {
-    var closestBarIdx = -1
-    var minBarDist = Int.MAX_VALUE
-    for (slot in visibleSlots) {
-        if (isPopulatedBar(chartItems.getOrNull(slot.index))) {
-            val itemCenter = slot.offset + slot.size / 2
-            val dist = abs(itemCenter - viewportCenter)
-            if (dist < minBarDist) {
-                minBarDist = dist
-                closestBarIdx = slot.index
-            }
-        }
-    }
-    if (closestBarIdx == -1 && visibleSlots.isNotEmpty()) {
-        var closestAny = -1
-        var minAnyDist = Int.MAX_VALUE
-        for (slot in visibleSlots) {
-            val itemCenter = slot.offset + slot.size / 2
-            val dist = abs(itemCenter - viewportCenter)
-            if (dist < minAnyDist) {
-                minAnyDist = dist
-                closestAny = slot.index
-            }
-        }
-        if (closestAny != -1) {
-            val prevBar = (closestAny downTo 0).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
-            val nextBar = (closestAny until chartItems.size).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
-            closestBarIdx = prevBar ?: nextBar ?: -1
-        }
-    }
-    return closestBarIdx
+    val nearestBar = visibleSlots
+        .filter { isPopulatedBar(chartItems.getOrNull(it.index)) }
+        .minByOrNull { abs(it.offset + it.size / 2 - viewportCenter) }
+    if (nearestBar != null) return nearestBar.index
+
+    val closestAny = visibleSlots.minByOrNull { abs(it.offset + it.size / 2 - viewportCenter) }?.index ?: return -1
+    val prevBar = (closestAny downTo 0).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
+    val nextBar = (closestAny until chartItems.size).firstOrNull { isPopulatedBar(chartItems.getOrNull(it)) }
+    return prevBar ?: nextBar ?: -1
 }
 
 internal fun barToChartDetail(item: HistoryChartItem.BarData): ChartDetailState = ChartDetailState(
