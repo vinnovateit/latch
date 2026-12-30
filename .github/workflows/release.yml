@@ -129,7 +129,7 @@ jobs:
           cli="cli/build/distributions/latch-cli-$VERSION-linux-x64.tar.gz"
           test -f "$cli"
           cli_entries="$(tar -tzf "$cli")"
-          printf '%s\n' "$cli_entries" | grep -F "latch-cli-$VERSION/bin/latch-cli" >/dev/null
+          printf '%s\n' "$cli_entries" | grep -Fx "latch-cli-$VERSION-linux-x64/bin/latch-cli" >/dev/null
 
       - name: Smoke-test bundled CLI
         run: |
