@@ -117,8 +117,9 @@ jobs:
         run: |
           archive="desktop/build/distributions/latch-$VERSION-linux-x64.tar.gz"
           test -f "$archive"
-          tar -tzf "$archive" | grep -qx "latch-$VERSION/bin/Latch"
-          tar -tzf "$archive" | grep -qx "latch-$VERSION/bin/data.kres"
+          entries="$(tar -tzf "$archive")"
+          printf '%s\n' "$entries" | grep -Fx "latch-$VERSION/bin/Latch" >/dev/null
+          printf '%s\n' "$entries" | grep -Fx "latch-$VERSION/bin/data.kres" >/dev/null
           packaging/test-install-script.sh "$archive"
 
       - name: Smoke-test the CLI tarball
@@ -127,7 +128,8 @@ jobs:
         run: |
           cli="cli/build/distributions/latch-cli-$VERSION-linux-x64.tar.gz"
           test -f "$cli"
-          tar -tzf "$cli" | grep -q "latch-cli-$VERSION/bin/latch-cli"
+          cli_entries="$(tar -tzf "$cli")"
+          printf '%s\n' "$cli_entries" | grep -F "latch-cli-$VERSION/bin/latch-cli" >/dev/null
 
       - name: Smoke-test bundled CLI
         run: |

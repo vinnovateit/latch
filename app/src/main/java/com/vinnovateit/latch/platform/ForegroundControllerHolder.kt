@@ -19,10 +19,18 @@ class ForegroundControllerHolder(private val context: Context) : ForegroundContr
 
     override fun ongoingNotificationTapIntent(): PendingIntent {
         delegate?.let { return it.ongoingNotificationTapIntent() }
-        // No Service running to hide -- e.g. a stray notify() before one has
-        // started. Falls back to just opening the app.
-        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
+        // No Service running yet -- fall back directly to opening the app.
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        return PendingIntent.getActivity(
+            context,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     override fun detachForeground() {
