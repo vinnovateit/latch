@@ -1,0 +1,34 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Wed, 30 Dec 2026 17:43:20 +0000
+Description: Latch CLI packages
+Label: Latch
+Origin: Latch
+Suite: stable
+MD5Sum:
+ 9eb4cd3f23e6ac8fd91abb2c519cb01d              166 Release
+ 5913541c3a1e604412813537a1c53850              591 main/binary-amd64/Packages
+ 41e09f82954fcf6560cf247dbd4597d7              410 main/binary-amd64/Packages.gz
+SHA1:
+ da282c6bd3fa70f732dde3a76d83310327923a22              166 Release
+ d92f9e9f61c4b952568886bad01e0348ef496899              591 main/binary-amd64/Packages
+ 99fa768d2052e1b23ad23ab86f7ef622494b4d4e              410 main/binary-amd64/Packages.gz
+SHA256:
+ 778162fa94cde2268f681ef296ceb5adfaa974ab42ee1c81ee76a388fedb6894              166 Release
+ 9bf292b1f0d8aa52506cca5577939380c1915354c1c2cb8f0b8d92400ecf8ed8              591 main/binary-amd64/Packages
+ 03f4f76362d534140eee738d519b029500244ea016f5ac66d46fd89f87abd8ff              410 main/binary-amd64/Packages.gz
+SHA512:
+ 333ec9843e9d441ff4285a2e61467d7317547e7ecf99cccb5f97d23a28e2b84c66d3f651b424e89e60c53838c4dc89b51e4d40f25646b2d672364c4a2dd6bfc0              166 Release
+ 7f93cccd0bdf8f8462bad38299cffef4003694bdd49a9e4d8f66ba740796bf953016666e427b5a2684ca94b8391ff7dda4c414eaf9cd3cc605100e2ab88a5510              591 main/binary-amd64/Packages
+ b83833305ade895ab9b2117e090aec1691a63e121104fa1ad3d03ec1adf810c677af1869a56d45c1543bf69492585b8f2fa939c8b2c907bd487291a64c009cdb              410 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQS548/fdh+DKSXv6hNvsYKuWuCgyAUCazVCuAAKCRBvsYKuWuCg
+yFgOAP9wfIokSiMQCBmoohjRcVpeqFh7OnMRCiIVOPnG6mNKRQEAitfbXwuwYAqC
+Cc5VBc3ZI3zCtPuGX92cccdNvaUXggo=
+=gXy/
+-----END PGP SIGNATURE-----

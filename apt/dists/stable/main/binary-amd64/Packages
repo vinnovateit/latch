@@ -1,0 +1,16 @@
+Package: latch-cli
+Version: 1.5.3
+Architecture: amd64
+Maintainer: VinnovateIT <VinnovateIT>
+Installed-Size: 111874
+Depends: libasound2t64, libc6, libx11-6, libxau6, libxcb1, libxdmcp6, libxext6, libxi6, libxrender1, libxtst6 , network-manager
+Provides: latch-cli
+Filename: pool/main/l/latch-cli/latch-cli_1.5.3_amd64.deb
+Size: 37920480
+MD5sum: 2daa6ea356685f178ccd8f73ef73cfdd
+SHA1: a2a9fce1fabcac2885def33c77d3b893aee62a7a
+SHA256: 92007dba7ae26d83c4f455728bbc7c60cb7ad38f71ff94f99b98ef307e213687
+Section: Network
+Priority: optional
+Description: Automatic VIT Wi-Fi login from the terminal
+
