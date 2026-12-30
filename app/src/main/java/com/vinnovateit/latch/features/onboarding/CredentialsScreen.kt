@@ -82,7 +82,10 @@ import com.vinnovateit.latch.R
 import com.vinnovateit.latch.common.ui.LeafOverlay
 import com.vinnovateit.latch.common.util.TooltipHint
 import com.vinnovateit.latch.core.credentials.RegistrationNumber
+import androidx.compose.material3.CircularProgressIndicator
 import com.vinnovateit.latch.core.platform.android.StoredCredentials
+import com.vinnovateit.latch.core.portal.PortalHistoryClient
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
 import kotlinx.coroutines.launch
 
@@ -101,6 +104,7 @@ fun CredentialsScreen(
     var regNo by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var isValidating by remember { mutableStateOf(false) }
     val regNoFocusRequester = remember { FocusRequester() }
     val passwordFocusRequester = remember { FocusRequester() }
     val shakeOffset = remember { Animatable(0f) }
@@ -145,23 +149,43 @@ fun CredentialsScreen(
     }
 
     val handleSubmit: () -> Unit = {
-        val trimmedRegNo = RegistrationNumber.normalize(regNo)
-        when {
-            trimmedRegNo.isBlank() || password.isBlank() -> {
-                triggerError(context.getString(R.string.credentials_error_message))
-            }
-            !RegistrationNumber.isValid(trimmedRegNo) -> {
-                triggerError("Invalid Registration Number")
-            }
-            else -> {
-                scope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        StoredCredentials.saveCredentials(context, trimmedRegNo, password)
-                    }
-                    if (saved) {
-                        onCredentialsSaved()
-                    } else {
-                        triggerError("Couldn't save credentials securely. Please try again.")
+        if (!isValidating) {
+            val trimmedRegNo = RegistrationNumber.normalize(regNo)
+            when {
+                trimmedRegNo.isBlank() || password.isBlank() -> {
+                    triggerError(context.getString(R.string.credentials_error_message))
+                }
+                !RegistrationNumber.isValid(trimmedRegNo) -> {
+                    triggerError("Invalid Registration Number")
+                }
+                else -> {
+                    scope.launch {
+                        val transport = LatchAppGraph.platform.httpTransport
+                        if (transport.isOnline()) {
+                            isValidating = true
+                            val result = withContext(Dispatchers.IO) {
+                                PortalHistoryClient(transport).validateCredentials(trimmedRegNo, password)
+                            }
+                            isValidating = false
+                            when {
+                                result.isFailure -> {
+                                    triggerError("Could not verify credentials: ${result.exceptionOrNull()?.message ?: "network error"}")
+                                    return@launch
+                                }
+                                result.getOrNull() == false -> {
+                                    triggerError("Incorrect registration number or password")
+                                    return@launch
+                                }
+                            }
+                        }
+                        val saved = withContext(Dispatchers.IO) {
+                            StoredCredentials.saveCredentials(context, trimmedRegNo, password)
+                        }
+                        if (saved) {
+                            onCredentialsSaved()
+                        } else {
+                            triggerError("Couldn't save credentials securely. Please try again.")
+                        }
                     }
                 }
             }
@@ -263,6 +287,7 @@ fun CredentialsScreen(
 
                     SaveButton(
                         editMode = editMode,
+                        isValidating = isValidating,
                         onSubmit = handleSubmit
                     )
                 }
@@ -322,6 +347,7 @@ fun CredentialsScreen(
 
                 SaveButton(
                     editMode = editMode,
+                    isValidating = isValidating,
                     onSubmit = handleSubmit
                 )
             }
@@ -450,6 +476,7 @@ private fun CredentialFormInputs(
 @Composable
 private fun SaveButton(
     editMode: Boolean,
+    isValidating: Boolean = false,
     onSubmit: () -> Unit,
 ) {
     // Animatable corner radius: starts fully round (27dp = height/2), springs to squircle on tap.
@@ -479,6 +506,7 @@ private fun SaveButton(
                 )
             }
         },
+        enabled = !isValidating,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
@@ -489,12 +517,20 @@ private fun SaveButton(
             contentColor = MaterialTheme.colorScheme.onPrimary
         )
     ) {
-        Text(
-            text = if (editMode) stringResource(id = R.string.update_credentials) else stringResource(id = R.string.save_credentials),
-            fontSize = 18.sp,
-            fontFamily = SatoshiFontFamily,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        )
+        if (isValidating) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                strokeWidth = 2.5.dp,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
+        } else {
+            Text(
+                text = if (editMode) stringResource(id = R.string.update_credentials) else stringResource(id = R.string.save_credentials),
+                fontSize = 18.sp,
+                fontFamily = SatoshiFontFamily,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
     }
 }
