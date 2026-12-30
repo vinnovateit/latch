@@ -6,6 +6,15 @@ that release's body, so a release is only as good as its entry in this file. Add
 the section in the same commit that bumps the version; the release job fails
 before it builds anything if the section is missing.
 
+## 1.5.3
+
+Hotfix release for Android notification tap behavior and Linux release archive verification.
+
+### What's fixed
+
+- **Android**: tapping the ongoing `"Latch is Running"` / `"Latched"` notification now opens the app instead of hiding the notification.
+- **Release CI**: avoided `SIGPIPE` when verifying `.tar.gz` archive contents under `set -o pipefail` in `release.yml`.
+
 ## 1.5.2
 
 Native desktop release for Linux and Windows, Android login validation, and updated one-line installers.

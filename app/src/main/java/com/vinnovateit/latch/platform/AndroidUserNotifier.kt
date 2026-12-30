@@ -15,7 +15,7 @@ import com.vinnovateit.latch.core.platform.UserNotifier
  * posting a transient one -- is a plain NotificationManager call.
  */
 interface ForegroundController {
-    /** Tapping the ongoing notification should hide it; the Service owns that action. */
+    /** Tapping the ongoing notification opens the app. */
     fun ongoingNotificationTapIntent(): PendingIntent
     fun detachForeground()
 }

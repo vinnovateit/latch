@@ -195,10 +195,17 @@ class ForegroundService : Service(), ForegroundController {
     // --- ForegroundController: the one seam AndroidUserNotifier needs a live Service for. ---
 
     override fun ongoingNotificationTapIntent(): PendingIntent {
-        val hideIntent = Intent(this, ForegroundService::class.java).apply {
-            action = ACTION_HIDE_NOTIFICATION
+        val openAppIntent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        return PendingIntent.getService(this, 0, hideIntent, PendingIntent.FLAG_IMMUTABLE)
+        return PendingIntent.getActivity(
+            this,
+            0,
+            openAppIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
     }
 
     override fun detachForeground() {
