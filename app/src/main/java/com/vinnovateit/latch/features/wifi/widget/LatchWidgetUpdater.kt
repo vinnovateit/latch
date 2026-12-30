@@ -12,14 +12,21 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.vinnovateit.latch.R
-import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
+import com.vinnovateit.latch.core.wifi.ConnectionStatus
 import com.vinnovateit.latch.platform.LatchAppGraph
-import com.vinnovateit.latch.platform.toLegacyStatus
+import com.vinnovateit.latch.platform.message
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.serialization.json.Json
 import java.util.concurrent.TimeUnit
 import com.vinnovateit.latch.core.settings.SettingsManager
 import kotlinx.coroutines.flow.first
+
+/** "Just now" / "12m" / "3h" — shared by the updater and the widget UI. */
+internal fun formatWidgetDuration(durationMillis: Long): String = when {
+  durationMillis < 60_000 -> "Just now"
+  durationMillis < 3_600_000 -> "${TimeUnit.MILLISECONDS.toMinutes(durationMillis)}m"
+  else -> "${TimeUnit.MILLISECONDS.toHours(durationMillis)}h"
+}
 
 class LatchWidgetUpdater(
   context: Context,
@@ -67,18 +74,18 @@ class LatchWidgetUpdater(
     val accentColorVal = SettingsManager.accentColor.first()
 
     val liveSession = LatchAppGraph.sessions.liveStatus.firstOrNull()
-    val detailedStatus = LatchAppGraph.engine.status.value.toLegacyStatus(applicationContext)
+    val detailedStatus = LatchAppGraph.engine.status.value
 
     val widgetState = when (detailedStatus) {
-      is ConnectionStatus.Companion.Connecting -> LatchWidgetState(
-        status = detailedStatus.message,
+      is ConnectionStatus.Connecting -> LatchWidgetState(
+        status = detailedStatus.step.message(applicationContext),
         connectedDuration = "...",
         isConnected = false,
         useDynamicColors = useDynamic,
         accentColor = accentColorVal
       )
       is ConnectionStatus.Failed -> LatchWidgetState(
-        status = detailedStatus.message,
+        status = detailedStatus.reason.message(applicationContext),
         connectedDuration = "-",
         isConnected = false,
         useDynamicColors = useDynamic,
@@ -89,11 +96,7 @@ class LatchWidgetUpdater(
           val connectedAt = liveSession.startTimeMillis
           val now = System.currentTimeMillis()
           val durationMillis = now - connectedAt
-          val durationString = when {
-            durationMillis < 60_000 -> "Just now"
-            durationMillis < 3_600_000 -> "${TimeUnit.MILLISECONDS.toMinutes(durationMillis)}m"
-            else -> "${TimeUnit.MILLISECONDS.toHours(durationMillis)}h"
-          }
+          val durationString = formatWidgetDuration(durationMillis)
           LatchWidgetState(
             status = applicationContext.getString(R.string.widget_status_connected),
             connectedDuration = durationString,

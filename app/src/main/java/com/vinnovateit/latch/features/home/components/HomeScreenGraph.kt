@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vinnovateit.latch.common.util.createGraphPaths
 import com.vinnovateit.latch.core.model.LiveDataPoint
 import com.vinnovateit.latch.core.settings.SettingsManager
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.ColorTransparent
 import kotlinx.coroutines.delay
 import kotlin.math.floor
@@ -66,7 +67,7 @@ fun HomeScreenGraph(
   rateHistory: List<LiveDataPoint>,
   speedUnit: String
 ) {
-  val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+  val usePureBlack = LocalPureBlack.current
   
   val initialScale = if (rateHistory.size > POINTS_IN_30_SECONDS) {
     rateHistory.size.toFloat() / POINTS_IN_30_SECONDS.toFloat()

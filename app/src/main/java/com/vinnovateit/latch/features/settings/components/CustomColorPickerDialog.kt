@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import com.vinnovateit.latch.ui.theme.AccentSeeds
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -72,14 +73,7 @@ fun colorToHue(color: Color): Float {
   return if (hue < 0f) hue + 360f else hue
 }
 
-fun parseHexOrNull(value: String): Color? {
-  return try {
-    val hex = value.removePrefix("#")
-    if (hex.length == 6) Color(0xFF000000.toInt() or hex.toInt(16)) else null
-  } catch (_: Exception) {
-    null
-  }
-}
+fun parseHexOrNull(value: String): Color? = AccentSeeds.parseHexOrNull(value)
 
 fun Color.toHexString(): String {
   val r = (red * 255).roundToInt().coerceIn(0, 255)

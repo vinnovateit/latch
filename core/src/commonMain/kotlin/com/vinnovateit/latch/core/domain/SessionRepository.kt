@@ -8,7 +8,6 @@ import com.vinnovateit.latch.core.model.LiveDataPoint
 import com.vinnovateit.latch.core.model.PortalSessionRecord
 import com.vinnovateit.latch.core.model.SessionSummary
 import com.vinnovateit.latch.core.platform.Logger
-import com.vinnovateit.latch.core.platform.NetworkHandle
 import com.vinnovateit.latch.core.platform.Platform
 import com.vinnovateit.latch.core.platform.logger
 import com.vinnovateit.latch.core.portal.PortalHistoryClient
@@ -57,13 +56,6 @@ class SessionRepository(
     private val portalClient: PortalHistoryClient? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + ioDispatcher),
     private val logger: Logger = Platform.logger,
-    /**
-     * Resolves the Wi-Fi network the portal lives on. Injected so tests can
-     * supply one without installing a [Platform].
-     */
-    private val activeHandle: () -> NetworkHandle? = {
-        if (Platform.isInstalled) Platform.services.wifi.activeHandle() else null
-    },
 ) {
     private var sessionUpdateJob: Job? = null
 
@@ -251,16 +243,12 @@ class SessionRepository(
     ): Result<Unit> {
         return try {
             // The account endpoint (136.233.9.110) is a PUBLIC IP — history
-            // sync works over any internet connection, not just the captive
-            // Wi-Fi. Bind to the Wi-Fi NIC when one is available (PR #146), but
-            // fall back to the default route when there is no Wi-Fi handle
-            // (Ethernet, cellular). This is the account service, not the
-            // captive-portal login, so the no-cellular-leaks invariant for
-            // portal credentials does not apply here.
-            val handle = activeHandle()
-            if (handle == null) {
-                logger.d(TAG, "No Wi-Fi handle; using the public route for account history sync.")
-            }
+            // sync works over any internet connection (other Wi-Fi, Ethernet,
+            // cellular); no campus connection or latch required. It must NOT
+            // bind to the captive Wi-Fi NIC, which cannot route to it
+            // (verified connection-refused). Only the captive-portal LOGIN
+            // binds to Wi-Fi; account requests always take the public route
+            // to the pinned host (see PortalHistoryClient.openFor).
 
             val now = nowMillis()
             if (!force && (now - lastSyncTimeMillis < 15 * 60 * 1000L) && _portalHistory.value.isNotEmpty()) {
@@ -268,8 +256,8 @@ class SessionRepository(
                 return Result.success(Unit)
             }
             lastSyncTimeMillis = now
-            logger.d(TAG, "HISTORY_SYNC start force=$force handle=${handle?.id ?: "public"} userIdLen=${userId.length} pwdLen=${password.length} cached=${_portalHistory.value.size}")
-            val result = client.fetchHistory(userId, password, handle = handle, host = host)
+            logger.d(TAG, "HISTORY_SYNC start force=$force userIdLen=${userId.length} pwdLen=${password.length} cached=${_portalHistory.value.size}")
+            val result = client.fetchHistory(userId, password, host = host)
             logger.d(TAG, "HISTORY_SYNC fetch done success=${result.isSuccess} error=${result.exceptionOrNull()?.message}")
             if (result.isSuccess) {
                 val incoming = result.getOrThrow().filter {

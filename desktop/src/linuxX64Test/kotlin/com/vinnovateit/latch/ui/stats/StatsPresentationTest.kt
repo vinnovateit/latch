@@ -145,7 +145,6 @@ class StatsPresentationTest {
             throughput = ThroughputMonitor(object : ByteCounterSource {
                 override fun sample(): ByteCounts = ByteCounts(0L, 0L)
             }),
-            activeHandle = { null },
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
             logger = NoOpLogger,
         )

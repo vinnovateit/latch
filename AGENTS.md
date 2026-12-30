@@ -19,18 +19,18 @@
 
 ## 3. Database & Target Separation
 - **Room Multiplatform**: Room expect/actual database constructors live in `commonMain` with target compilers assigned via `dependencies { add("kspDesktop", ...) ; add("kspAndroid", ...) }`.
-- **Desktop Module**: JVM Compose desktop application configured with jpackage native distribution bundlers.
+- **Desktop Module**: Native Compose desktop application (linuxX64/mingwX64, SDL3 + Skia) built via the compose-desktop-native bridge. There is no JVM desktop target; shared native sources live in `nativeMain`, per-target source sets hold only genuinely platform-specific files.
 - **CLI Module**: Lightweight JVM-only application independent of GUI dependencies.
 
 ## 4. Security Invariants, Network Isolation & CI Gates (Mandated via PR #142)
 - **Local CI Validation Commands (Run before push/completion)**:
   - Android: `./gradlew assembleDebug testDebugUnitTest :app:lintDebug`
-  - Desktop & Core: `./gradlew :desktop:compileKotlinDesktop :core:desktopTest :cli:build`
-  - Smoke tests: `./gradlew :core:desktopTest :cli:test :desktop:smoke`
+  - Desktop & Core: `./gradlew :desktop:compileKotlinLinuxX64 :core:desktopTest :cli:build`
+  - Smoke tests: `./gradlew :core:desktopTest :cli:test :desktop:linuxX64Test`
 - **CI Trigger Invariant**:
   - `android.yml` and `desktop.yml` run on `pull_request` targeting `main`. If PR branch has conflicts with `main`, GitHub cannot generate the merge ref, silently blocking CI from running. Always keep PR rebased/merged cleanly against `main`.
 - **Portal Credential Security (STRICT)**:
-  - **No Cellular Leaks**: Portal sync (`fetchHistory`) MUST bind directly to the Wi-Fi `NetworkHandle`. Never fall back to the default network on Android (which stays cellular on captive portals, leaking credentials in plaintext off-network).
+  - **No Cellular Leaks (portal login)**: Captive-portal login MUST bind directly to the Wi-Fi `NetworkHandle`. Never fall back to the default network on Android for portal login (which stays cellular on captive portals, leaking credentials in plaintext off-network). Sole exception (approved): account history sync (`fetchHistory`) and credential validation talk to the PUBLIC account host `136.233.9.110`, which the captive Wi-Fi NIC cannot route to at all (verified connection-refused when bound) — those use the default/public route to that pinned host only, so sync works without any campus connection. Never send credentials to any other host; reject action URLs whose host differs.
   - **Account WebView Host Gate**: The credential WebView must NEVER navigate to or inject credentials into non-portal hosts. Validate URL host (`136.233.9.110`) and delegate all non-portal links to external system browser via `platform.systemActions.openUrl`.
 - **Engine Network Handle Resolution**:
   - `LatchEngine` must resolve and cache `activeHandle()` even when starting already connected (when desktop pollers do not emit `WifiEvent.Available`), so subsequent `WifiEvent.Lost` triggers session teardown.

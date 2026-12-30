@@ -11,7 +11,6 @@ import kotlinx.serialization.json.Json
 
 private const val RUNTIME_COMMAND_TIMEOUT_MS = 20_000L
 
-data class RuntimeSnapshot(val connection: String, val ssid: String?, val latched: Boolean)
 
 @Serializable
 data class RuntimeSessionRecord(

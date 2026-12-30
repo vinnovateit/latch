@@ -83,7 +83,6 @@ import com.vinnovateit.latch.common.ui.LeafOverlay
 import com.vinnovateit.latch.common.util.TooltipHint
 import com.vinnovateit.latch.core.credentials.RegistrationNumber
 import androidx.compose.material3.CircularProgressIndicator
-import com.vinnovateit.latch.core.platform.android.StoredCredentials
 import com.vinnovateit.latch.core.portal.PortalHistoryClient
 import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.ui.theme.SatoshiFontFamily
@@ -119,8 +118,8 @@ fun CredentialsScreen(
 
     LaunchedEffect(editMode) {
         if (editMode) {
-            regNo = StoredCredentials.getUserId(context)?.uppercase() ?: ""
-            password = StoredCredentials.getPassword(context) ?: ""
+            regNo = LatchAppGraph.platform.credentials.userId()?.uppercase() ?: ""
+            password = LatchAppGraph.platform.credentials.password() ?: ""
         }
     }
 
@@ -179,7 +178,7 @@ fun CredentialsScreen(
                             }
                         }
                         val saved = withContext(Dispatchers.IO) {
-                            StoredCredentials.saveCredentials(context, trimmedRegNo, password)
+                            LatchAppGraph.platform.credentials.save(trimmedRegNo, password).isSuccess
                         }
                         if (saved) {
                             onCredentialsSaved()
@@ -521,7 +520,7 @@ private fun SaveButton(
             CircularProgressIndicator(
                 modifier = Modifier.size(22.dp),
                 strokeWidth = 2.5.dp,
-                color = MaterialTheme.colorScheme.onPrimary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         } else {
             Text(

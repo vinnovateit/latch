@@ -208,8 +208,7 @@ fun LatchRoot(
                                     // captive-portal login path.
                                     credentialValidationError = null
                                     scope.launch {
-                                        // Offline: save without contacting the portal. Validation is
-                                        // impossible and must not block credential setup.
+                                        // Offline: save without contacting the portal.
                                         if (!platform.httpTransport.isOnline()) {
                                             platform.credentials.save(userId, password).fold(
                                                 onSuccess = {
@@ -237,18 +236,12 @@ fun LatchRoot(
                                                 onSuccess = {
                                                     hasCredentials = true
                                                     editingCredentials = false
-                                                    // Populate stats immediately after credentials are
-                                                    // accepted (original PR #148 behaviour).
                                                     scope.launch {
                                                         sessions.syncPortalHistory(userId, password, force = true)
                                                     }
                                                 },
                                                 onFailure = {
-                                                    platform.notifier.notifyTransient(
-                                                        "Latch",
-                                                        "Unable to save credentials securely.",
-                                                        isError = true,
-                                                    )
+                                                    credentialValidationError = "Unable to save credentials securely."
                                                 },
                                             )
                                         }

@@ -3,7 +3,6 @@ package com.vinnovateit.latch.core.portal
 import com.vinnovateit.latch.core.model.PortalSessionRecord
 import com.vinnovateit.latch.core.platform.HttpTransport
 import com.vinnovateit.latch.core.platform.Logger
-import com.vinnovateit.latch.core.platform.NetworkHandle
 import com.vinnovateit.latch.core.platform.Platform
 import com.vinnovateit.latch.core.platform.logger
 import com.vinnovateit.latch.core.mp.JUrl
@@ -131,13 +130,12 @@ class PortalHistoryClient(
      * Wi-Fi NIC). Always use the default/public route for account requests.
      * Only the captive-portal LOGIN binds to Wi-Fi, never account history.
      */
-    private fun openFor(url: JUrl, handle: NetworkHandle?): JHttpConnection =
+    private fun openFor(url: JUrl): JHttpConnection =
         transport.openPublic(url)
 
     fun fetchHistory(
         userId: String,
         password: String,
-        handle: NetworkHandle? = null,
         host: String = DEFAULT_PORTAL_HOST
     ): Result<List<PortalSessionRecord>> {
         return try {
@@ -145,7 +143,7 @@ class PortalHistoryClient(
             // It may redirect within the portal, for example to add a jsessionid.
             val mainPath = "/registration/Main.jsp?wispId=1"
             logger.d(TAG, "Requesting portal history URL: http://$host$mainPath")
-            val main = readPortalPage(host, handle, mainPath, cookie = "", postBody = null)
+            val main = readPortalPage(host, mainPath, cookie = "", postBody = null)
             var cookie = main.cookie
 
             // Only the portal's own login form gets the credentials. Any other
@@ -163,7 +161,7 @@ class PortalHistoryClient(
                 append("&submit=").append(urlEncode("Login", ))
             }
 
-            val conn2 = openFor(loginUrl, handle)
+            val conn2 = openFor(loginUrl)
             conn2.requestMethod = "POST"
             conn2.doOutput = true
             conn2.instanceFollowRedirects = false
@@ -200,7 +198,7 @@ class PortalHistoryClient(
 
             val filterPath = "/registration/customerSessionHistory.do"
             logger.d(TAG, "Requesting portal history URL: http://$host$filterPath")
-            val history = readPortalPage(host, handle, filterPath, cookie, filterPostData)
+            val history = readPortalPage(host, filterPath, cookie, filterPostData)
             cookie = history.cookie
             var historyHtml = history.html
             logger.d(TAG, "historyHtmlLen=${historyHtml.length} dateFilter=${dateFilter}")
@@ -211,7 +209,7 @@ class PortalHistoryClient(
             if (records.isEmpty()) {
                 val fallbackPath = "/registration/main.do?content_key=%2FCustomerSessionHistory.jsp"
                 logger.d(TAG, "Requesting portal history URL: http://$host$fallbackPath")
-                historyHtml = readPortalPage(host, handle, fallbackPath, cookie, postBody = null).html
+                historyHtml = readPortalPage(host, fallbackPath, cookie, postBody = null).html
                 records = PortalHistoryParser.parse(historyHtml)
                 logger.d(TAG, "Parsed ${records.size} records")
             }
@@ -235,7 +233,6 @@ class PortalHistoryClient(
      */
     private fun readPortalPage(
         host: String,
-        handle: NetworkHandle?,
         path: String,
         cookie: String,
         postBody: String?,
@@ -244,7 +241,7 @@ class PortalHistoryClient(
         var body = postBody
         var session = cookie
         repeat(MAX_REDIRECTS + 1) {
-            val connection = openFor(JUrl("http://$host$current"), handle)
+            val connection = openFor(JUrl("http://$host$current"))
             connection.instanceFollowRedirects = false
             connection.connectTimeout = CONNECT_TIMEOUT_MS
             connection.readTimeout = READ_TIMEOUT_MS
