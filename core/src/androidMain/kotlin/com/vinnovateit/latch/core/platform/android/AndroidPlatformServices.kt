@@ -32,5 +32,5 @@ class AndroidPlatformServices(
     override val wifi: WifiPlatform = AndroidWifiPlatform(appContext, logger)
     override val counters: ByteCounterSource = AndroidByteCounterSource()
     override val systemActions: SystemActions = AndroidSystemActions(appContext, logger)
-    override val httpTransport: HttpTransport = AndroidHttpTransport()
+    override val httpTransport: HttpTransport = AndroidHttpTransport(appContext)
 }

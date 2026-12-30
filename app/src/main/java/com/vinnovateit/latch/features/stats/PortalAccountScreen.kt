@@ -9,16 +9,12 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vinnovateit.latch.core.portal.PortalHistoryClient
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.platform.LatchAppGraph
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 
 private const val PORTAL_HOST = PortalHistoryClient.DEFAULT_PORTAL_HOST
@@ -62,11 +59,10 @@ private fun isPortalUrl(url: String?): Boolean =
 fun PortalAccountScreen(
     onBackPressed: () -> Unit
 ) {
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val backgroundColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.background
 
-    var isWifiConnected by remember { mutableStateOf(LatchAppGraph.platform.wifi.isConnectedToWifi()) }
     var isLoading by remember { mutableStateOf(true) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
     var hasAutoSubmitted by remember { mutableStateOf(false) }
@@ -97,19 +93,17 @@ fun PortalAccountScreen(
                     }
                 },
                 actions = {
-                    if (isWifiConnected) {
-                        IconButton(
-                            onClick = {
-                                hasAutoSubmitted = false
-                                webViewRef?.reload()
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Refresh,
-                                contentDescription = "Reload",
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                    IconButton(
+                        onClick = {
+                            hasAutoSubmitted = false
+                            webViewRef?.reload()
                         }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "Reload",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -123,38 +117,7 @@ fun PortalAccountScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            if (!isWifiConnected) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(modifier = Modifier.weight(1f))
-                    Text(
-                        text = "Campus Wi-Fi Required",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "The captive portal is a local intranet service and can only be accessed when connected to campus Wi-Fi.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = {
-                            isWifiConnected = LatchAppGraph.platform.wifi.isConnectedToWifi()
-                        }
-                    ) {
-                        Text("Retry Connection")
-                    }
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-            } else {
-                AndroidView(
+            AndroidView(
                     modifier = Modifier.fillMaxSize(),
                     factory = { context ->
                         WebView(context).apply {
@@ -224,14 +187,13 @@ fun PortalAccountScreen(
                     }
                 )
 
-                if (isLoading) {
-                    LinearProgressIndicator(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
+            if (isLoading) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter),
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

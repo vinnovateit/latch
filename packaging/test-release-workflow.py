@@ -92,8 +92,8 @@ class ReleaseWorkflowTest(unittest.TestCase):
         needs = context("windows-desktop", linux="skipped")
         steps = [step for step in JOBS["build-windows"]["steps"] if enabled(step, {"prepare": needs["prepare"]})]
         commands = "\n".join(step.get("run", "") for step in steps)
-        for required in (":core:desktopTest", ":desktop:desktopTest", ":desktop:packageReleaseMsi",
-                         "qualify-windows-msi.ps1", "-BaselineRepo", "-LegacyNotice", "LatchSetup.msi"):
+        for required in (":core:desktopTest", ":desktop:packageNativeMsiMingwX64",
+                         "qualify-windows-native-msi.ps1", "LatchSetup.msi"):
             self.assertIn(required, commands)
         self.assertNotIn(":cli:", commands)
         self.assertNotIn("cli\\build", commands)

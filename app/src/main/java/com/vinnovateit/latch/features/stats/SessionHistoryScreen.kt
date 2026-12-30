@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vinnovateit.latch.common.ui.LazyListOutlineScrollbar
 import com.vinnovateit.latch.core.model.AggregatedDayRecord
 import com.vinnovateit.latch.core.model.DateRangeFilter
 import com.vinnovateit.latch.core.settings.SettingsManager
@@ -64,6 +65,8 @@ import com.vinnovateit.latch.features.stats.components.DayAggregateListItem
 import com.vinnovateit.latch.features.stats.components.GameStatRow
 import com.vinnovateit.latch.features.stats.components.SessionHistorySkeletonLoader
 import com.vinnovateit.latch.features.stats.components.groupedItemShape
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 import com.vinnovateit.latch.ui.theme.ModernizFontFamily
 import java.util.Calendar
@@ -111,11 +114,10 @@ fun SessionHistoryScreen(
 ) {
     val allDayRecords by statsViewModel.allDayRecords.collectAsStateWithLifecycle()
     val isSyncing by statsViewModel.isSyncing.collectAsStateWithLifecycle()
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val backgroundColor = if (isAmoled) Color.Black else MaterialTheme.colorScheme.background
-    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-    val (dlColor, ulColor) = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+    val (dlColor, ulColor) = LocalChartColors.current
     val haptic = LocalHapticFeedback.current
 
     var selectedFilter by remember { mutableStateOf(DateRangeFilter.ALL_TIME) }
@@ -182,7 +184,7 @@ fun SessionHistoryScreen(
             LargeTopAppBar(
                 title = {
                     Text(
-                        text = "Session History",
+                        text = "History",
                         fontFamily = ModernizFontFamily,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(start = 16.dp)
@@ -315,74 +317,97 @@ fun SessionHistoryScreen(
                     }
                 }
             } else {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    item {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                        ) {
-                            GameStatRow(
-                                label = "Total data",
-                                value = totalFormatted.first,
-                                unit = totalFormatted.second
-                            )
-                            GameStatRow(
-                                label = "Portal sessions",
-                                value = "$totalSessions"
-                            )
-                            GameStatRow(
-                                label = "Active days",
-                                value = "${filteredSortedRecords.size}",
-                                unit = "days"
-                            )
+                val indexToMonth = remember(groupedByMonth) {
+                    buildList {
+                        // Index 0 is the summary stats item
+                        add(groupedByMonth.keys.firstOrNull())
+                        groupedByMonth.forEach { (monthTitle, monthRecords) ->
+                            // Month header item
+                            add(monthTitle)
+                            // Day aggregate items under this month
+                            repeat(monthRecords.size) {
+                                add(monthTitle)
+                            }
                         }
-                        Spacer(Modifier.height(8.dp))
                     }
+                }
 
-                    groupedByMonth.forEach { (monthTitle, monthRecords) ->
-                        item(key = "month_header_$monthTitle") {
-                            Row(
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = lazyListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 32.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        item {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(vertical = 4.dp)
                             ) {
-                                Text(
-                                    text = monthTitle,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
+                                GameStatRow(
+                                    label = "Total data",
+                                    value = totalFormatted.first,
+                                    unit = totalFormatted.second
                                 )
-                                val monthTotalBytes = monthRecords.sumOf { it.totalBytes }
-                                val (monthVal, monthUnit) = formatBytes(monthTotalBytes)
-                                Text(
-                                    text = "$monthVal $monthUnit",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                GameStatRow(
+                                    label = "Portal sessions",
+                                    value = "$totalSessions"
+                                )
+                                GameStatRow(
+                                    label = "Active days",
+                                    value = "${filteredSortedRecords.size}",
+                                    unit = "days"
+                                )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                        }
+
+                        groupedByMonth.forEach { (monthTitle, monthRecords) ->
+                            item(key = "month_header_$monthTitle") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = monthTitle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    val monthTotalBytes = monthRecords.sumOf { it.totalBytes }
+                                    val (monthVal, monthUnit) = formatBytes(monthTotalBytes)
+                                    Text(
+                                        text = "$monthVal $monthUnit",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            itemsIndexed(
+                                items = monthRecords,
+                                key = { _, record -> "day_${record.dayTimestamp}" }
+                            ) { index, record ->
+                                DayAggregateListItem(
+                                    record = record,
+                                    shape = groupedItemShape(index, monthRecords.size),
+                                    isAmoled = isAmoled,
+                                    dlColor = dlColor,
+                                    ulColor = ulColor
                                 )
                             }
                         }
-
-                        itemsIndexed(
-                            items = monthRecords,
-                            key = { _, record -> "day_${record.dayTimestamp}" }
-                        ) { index, record ->
-                            DayAggregateListItem(
-                                record = record,
-                                shape = groupedItemShape(index, monthRecords.size),
-                                isAmoled = isAmoled,
-                                dlColor = dlColor,
-                                ulColor = ulColor
-                            )
-                        }
                     }
+
+                    LazyListOutlineScrollbar(
+                        state = lazyListState,
+                        labelForIndex = { index -> indexToMonth.getOrNull(index) },
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 16.dp)
+                    )
                 }
             }
         }

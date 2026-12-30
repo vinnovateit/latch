@@ -9,6 +9,7 @@ import android.util.Log
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
 import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.core.stats.formatBytes
+import com.vinnovateit.latch.platform.ConnectionController
 import com.vinnovateit.latch.platform.LatchAppGraph
 import kotlinx.coroutines.*
 
@@ -58,8 +59,11 @@ class LatchTileService : TileService() {
             return
         }
 
-        val wifi = LatchAppGraph.platform.wifi
-        if (!wifi.isWifiEnabled() || !wifi.isConnectedToWifi()) {
+        val toggleResult = ConnectionController.toggle(
+            this,
+            LatchAppGraph.sessions.liveStatus.value != null
+        )
+        if (toggleResult == ConnectionController.Result.OpenWifiSettings) {
             Log.d(TAG, "WiFi is off or disconnected. Opening settings.")
             val intent = Intent(android.provider.Settings.ACTION_WIFI_SETTINGS).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -83,23 +87,6 @@ class LatchTileService : TileService() {
             try {
                 isProcessing = true
                 updateTileState()
-
-                val isConnected = LatchAppGraph.sessions.liveStatus.value != null
-
-                if (isConnected) {
-                    Log.d(TAG, "Currently connected. Triggering logout...")
-                    // setAutoLogin(false) dispatches ACTION_TRIGGER_LOGOUT itself --
-                    // sending it manually here too used to fire the portal logout
-                    // twice. Always call it (not just when auto-login was on) since
-                    // it's the sole path to the logout dispatch now.
-                    SettingsManager.setAutoLogin(false)
-                } else {
-                    Log.d(TAG, "Currently disconnected and auto-login disabled. Triggering login check...")
-                    val intent = Intent(this@LatchTileService, ForegroundService::class.java).apply {
-                        action = ForegroundService.ACTION_TRIGGER_LOGIN_CHECK
-                    }
-                    startService(intent)
-                }
 
                 waitForStatusChange(timeoutMs = ACTION_TIMEOUT_MS)
 

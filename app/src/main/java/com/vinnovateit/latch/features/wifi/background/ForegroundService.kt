@@ -29,7 +29,7 @@ import java.util.Locale
  * bridgeEngineStateToLegacyObservers() keeps Android's own SessionRepository
  * (session/stats tracking) and the widget refreshed from the engine's real
  * state. Status itself (WiFiStatusViewModel, LatchWidgetUpdater) is read
- * directly from LatchAppGraph.engine.status via toLegacyStatus() now.
+ * directly from LatchAppGraph.engine.status.
  */
 class ForegroundService : Service(), ForegroundController {
 
@@ -209,10 +209,8 @@ class ForegroundService : Service(), ForegroundController {
     // different concern from login status, kept as-is) and the widget in
     // sync with the real engine. Status itself is now read directly from
     // LatchAppGraph.engine.status wherever it's needed (WiFiStatusViewModel,
-    // LatchWidgetUpdater) via toLegacyStatus(), so this only needs to keep
-    // the widget refreshing on every status change -- the same side effect
-    // ConnectionStatusManager.postStatus() used to have, before it was
-    // retired for having no remaining readers. ---
+    // LatchWidgetUpdater), so this only needs to keep the widget refreshing on
+    // every status change. ---
 
     private fun bridgeEngineStateToLegacyObservers() {
         serviceScope.launch {

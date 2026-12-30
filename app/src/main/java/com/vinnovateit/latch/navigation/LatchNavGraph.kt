@@ -81,6 +81,8 @@ fun LatchNavGraph(
     startDestination: String
 ) {
     val statsViewModel: StatsViewModel = viewModel()
+    val statsListState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val statsTopAppBarState = androidx.compose.material3.rememberTopAppBarState()
     val homeContent: @Composable () -> Unit = {
         val isConnected by wifiStatusViewModel.isConnected.collectAsStateWithLifecycle()
         val liveStatus by statsViewModel.liveStatus.collectAsStateWithLifecycle()
@@ -109,7 +111,9 @@ fun LatchNavGraph(
             onBackPressed = {},
             onNavigateToHistory = {},
             onNavigateToPortalAccount = {},
-            statsViewModel = statsViewModel
+            statsViewModel = statsViewModel,
+            lazyListState = statsListState,
+            topAppBarState = statsTopAppBarState
         )
     }
 
@@ -179,8 +183,7 @@ fun LatchNavGraph(
                     val context = LocalContext.current
                     OnboardingScreen(
                         onComplete = {
-                            val prefs = context.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
-                            prefs.edit { putBoolean("hasSeenOnboarding", true) }
+                            SettingsManager.setHasSeenOnboarding(true)
                             navController.navigate(LatchRoutes.HOME) {
                                 popUpTo(LatchRoutes.ONBOARDING) { inclusive = true }
                             }
@@ -272,7 +275,9 @@ fun LatchNavGraph(
                             onBackPressed = triggerBack,
                             onNavigateToHistory = { navController.navigate(LatchRoutes.SESSION_HISTORY) },
                             onNavigateToPortalAccount = { navController.navigate(LatchRoutes.PORTAL_ACCOUNT) },
-                            statsViewModel = statsViewModel
+                            statsViewModel = statsViewModel,
+                            lazyListState = statsListState,
+                            topAppBarState = statsTopAppBarState
                         )
                     }
                 }

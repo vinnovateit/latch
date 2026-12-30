@@ -27,7 +27,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.vinnovateit.latch.R
-import com.vinnovateit.latch.core.platform.android.StoredCredentials
+import com.vinnovateit.latch.platform.LatchAppGraph
 import com.vinnovateit.latch.features.onboarding.pages.*
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -39,7 +39,7 @@ fun OnboardingScreen(
     onNavigateToCredentials: () -> Unit
 ) {
     val context = LocalContext.current
-    var credentialsHandled by remember { mutableStateOf(StoredCredentials.credentialsExist(context)) }
+    var credentialsHandled by remember { mutableStateOf(LatchAppGraph.platform.credentials.exists()) }
     val scope = rememberCoroutineScope()
     var permissionGranted by remember {
         mutableStateOf(
@@ -56,7 +56,7 @@ fun OnboardingScreen(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        credentialsHandled = StoredCredentials.credentialsExist(context)
+        credentialsHandled = LatchAppGraph.platform.credentials.exists()
         onPauseOrDispose { }
     }
 

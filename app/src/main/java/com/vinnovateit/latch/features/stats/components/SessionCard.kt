@@ -78,6 +78,8 @@ import com.vinnovateit.latch.core.model.SessionSummary
 import com.vinnovateit.latch.features.home.components.GRAPH_HEIGHT_SCALE
 import com.vinnovateit.latch.features.home.components.POINTS_IN_30_SECONDS
 import com.vinnovateit.latch.core.settings.SettingsManager
+import com.vinnovateit.latch.ui.theme.LocalChartColors
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.ColorGraphDownload
 import com.vinnovateit.latch.ui.theme.ColorGraphUpload
 import kotlinx.coroutines.delay
@@ -99,7 +101,7 @@ fun SessionCard(session: SessionSummary, speedUnit: String) {
 
     val overlayAlpha by animateFloatAsState(targetValue = if (showOverlay) 1f else 0f, animationSpec = tween(durationMillis = 300))
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
 
     Card(
@@ -138,8 +140,7 @@ private fun SessionDetailsOverlay(
     isAmoled: Boolean = false
 ) {
     val overlayColor = MaterialTheme.colorScheme.surface
-    val chartPalette by SettingsManager.chartPalette.collectAsStateWithLifecycle()
-    val (dlColor, ulColor) = com.vinnovateit.latch.common.util.StatsColorPalettes.resolveColors(chartPalette)
+    val (dlColor, ulColor) = LocalChartColors.current
 
     Box(
         modifier = modifier
@@ -253,7 +254,7 @@ private fun SessionRateGraph(
         rateHistory.size.toFloat() / POINTS_IN_30_SECONDS
     } else 1f
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
 
     var scale by remember { mutableStateOf(initialScale) }
     val scrollState = rememberScrollState()

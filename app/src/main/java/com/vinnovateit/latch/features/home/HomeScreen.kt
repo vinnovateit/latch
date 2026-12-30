@@ -100,8 +100,10 @@ import com.vinnovateit.latch.core.settings.SettingsManager
 import com.vinnovateit.latch.core.stats.chartWindow
 import com.vinnovateit.latch.features.home.components.SpectrumCard
 import com.vinnovateit.latch.features.wifi.background.ForegroundService
-import com.vinnovateit.latch.features.wifi.manager.ConnectionStatus
+import com.vinnovateit.latch.core.wifi.ConnectionStatus
+import com.vinnovateit.latch.platform.ConnectionController
 import com.vinnovateit.latch.platform.LatchAppGraph
+import com.vinnovateit.latch.ui.theme.LocalPureBlack
 import com.vinnovateit.latch.ui.theme.LatchTheme
 import com.vinnovateit.latch.ui.theme.LocalIsDarkTheme
 import com.vinnovateit.latch.ui.theme.ModernizFontFamily
@@ -151,25 +153,15 @@ fun HomeScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         statusTimerTrigger = System.currentTimeMillis()
 
-        val isWifiConnected = LatchAppGraph.platform.wifi.isConnectedToWifi()
-
-        if (!isConnected && (!LatchAppGraph.platform.wifi.isWifiEnabled() || !isWifiConnected)) {
+        if (ConnectionController.toggle(context, isConnected) ==
+            ConnectionController.Result.OpenWifiSettings
+        ) {
             val panelIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 Intent(Settings.Panel.ACTION_WIFI)
             } else {
                 Intent(Settings.ACTION_WIFI_SETTINGS)
             }
             context.startActivity(panelIntent)
-        } else if (isConnected) {
-            // setAutoLogin(false) dispatches ACTION_TRIGGER_LOGOUT itself --
-            // sending it manually here too used to fire the portal logout twice.
-            SettingsManager.setAutoLogin(false)
-        } else {
-            val intent = Intent(context, ForegroundService::class.java).apply {
-                action = ForegroundService.ACTION_TRIGGER_LOGIN_CHECK
-            }
-            context.startService(intent)
-            SettingsManager.setAutoLogin(true)
         }
     }
 
@@ -235,7 +227,7 @@ fun PortraitHomeScreen(
     val screenWidthPx = with(density) { LocalResources.current.displayMetrics.widthPixels.toFloat() }
     val buttonDiameterPx = screenWidthPx * 0.6f
     val colorScheme = MaterialTheme.colorScheme
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -388,23 +380,25 @@ fun LandscapeHomeScreen(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun PowerButtonOverlay(
+private fun LatchPowerButton(
     onConnectClick: () -> Unit,
     isConnected: Boolean,
+    isLandscape: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
-    val buttonDiameterDp = with(density) {
-        (LocalResources.current.displayMetrics.widthPixels * 0.48f).toDp()
-    }
-
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val buttonScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.93f else 1.0f,
+        targetValue = if (isPressed) (if (isLandscape) 0.94f else 0.93f) else 1.0f,
         animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
         label = "powerButtonScale"
+    )
+
+    val cornerRadius by animateDpAsState(
+        targetValue = if (isPressed) 24.dp else 48.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "powerCornerRadiusAnim"
     )
 
     val iconScale by animateFloatAsState(
@@ -413,7 +407,7 @@ fun PowerButtonOverlay(
         label = "powerIconScale"
     )
 
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
+    val usePureBlack = LocalPureBlack.current
     val isAmoled = usePureBlack && LocalIsDarkTheme.current
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -422,7 +416,6 @@ fun PowerButtonOverlay(
         isConnected -> primaryColor
         else -> MaterialTheme.colorScheme.primaryContainer
     }
-
     val containerColor by androidx.compose.animation.animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
@@ -434,109 +427,20 @@ fun PowerButtonOverlay(
         isConnected -> MaterialTheme.colorScheme.onPrimary
         else -> MaterialTheme.colorScheme.onPrimaryContainer
     }
-
     val contentColor by androidx.compose.animation.animateColorAsState(
         targetValue = targetContentColor,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "powerBtnContentColor"
     )
 
-    Box(
-        modifier = modifier.size(buttonDiameterDp),
-        contentAlignment = Alignment.Center
-    ) {
-        Button(
-            onClick = onConnectClick,
-            interactionSource = interactionSource,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = buttonScale
-                    scaleY = buttonScale
-                }
-                .clip(CircleShape),
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = if (isConnected && !isAmoled) 6.dp else 0.dp,
-                pressedElevation = 0.dp
-            ),
-            border = if (isAmoled) {
-                androidx.compose.foundation.BorderStroke(
-                    4.dp,
-                    if (isConnected) primaryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                )
-            } else null
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.PowerSettingsNew,
-                contentDescription = "Power Button",
-                modifier = Modifier
-                    .size(80.dp)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun LandscapePowerButton(
-    modifier: Modifier = Modifier,
-    onConnectClick: () -> Unit,
-    isConnected: Boolean
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-
-    val buttonScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1.0f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "landscapePowerBtnScale"
-    )
-
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) 24.dp else 48.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "cornerRadiusAnim"
-    )
-
-    val iconScale by animateFloatAsState(
-        targetValue = if (isConnected) 1.08f else 0.92f,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "landscapePowerIconScale"
-    )
-
-    val usePureBlack by SettingsManager.usePureBlack.collectAsStateWithLifecycle()
-    val isAmoled = usePureBlack && com.vinnovateit.latch.ui.theme.LocalIsDarkTheme.current
-    val primaryColor = MaterialTheme.colorScheme.primary
-
-    val targetContainerColor = when {
-        isAmoled -> Color.Black
-        isConnected -> primaryColor
-        else -> MaterialTheme.colorScheme.primaryContainer
-    }
-
-    val containerColor by androidx.compose.animation.animateColorAsState(
-        targetValue = targetContainerColor,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "landscapePowerBtnContainerColor"
-    )
-
-    val targetContentColor = when {
-        isAmoled -> if (isConnected) primaryColor else primaryColor.copy(alpha = 0.4f)
-        isConnected -> MaterialTheme.colorScheme.onPrimary
-        else -> MaterialTheme.colorScheme.onPrimaryContainer
-    }
-
-    val contentColor by androidx.compose.animation.animateColorAsState(
-        targetValue = targetContentColor,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "landscapePowerBtnContentColor"
-    )
+    val shape = if (isLandscape) RoundedCornerShape(cornerRadius) else CircleShape
+    val elevation = if (isConnected && !isAmoled) (if (isLandscape) 4.dp else 6.dp) else 0.dp
+    val border = if (isAmoled) {
+        androidx.compose.foundation.BorderStroke(
+            4.dp,
+            if (isConnected) primaryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+        )
+    } else null
 
     Button(
         onClick = onConnectClick,
@@ -545,37 +449,78 @@ fun LandscapePowerButton(
             .graphicsLayer {
                 scaleX = buttonScale
                 scaleY = buttonScale
-            },
-        shape = RoundedCornerShape(cornerRadius),
+            }
+            .let { if (isLandscape) it else it.clip(CircleShape) },
+        shape = shape,
         colors = ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor),
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = if (isLandscape) PaddingValues(0.dp) else ButtonDefaults.ContentPadding,
         elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = if (isConnected && !isAmoled) 4.dp else 0.dp,
+            defaultElevation = elevation,
             pressedElevation = 0.dp
         ),
-        border = if (isAmoled) {
-            androidx.compose.foundation.BorderStroke(
-                4.dp,
-                if (isConnected) primaryColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-            )
-        } else null
+        border = border
     ) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
+        val iconModifier = (if (isLandscape) Modifier.fillMaxSize(fraction = 0.5f) else Modifier.size(80.dp))
+            .graphicsLayer {
+                scaleX = iconScale
+                scaleY = iconScale
+            }
+        if (isLandscape) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PowerSettingsNew,
+                    contentDescription = "Power Button",
+                    modifier = iconModifier
+                )
+            }
+        } else {
             Icon(
                 imageVector = Icons.Rounded.PowerSettingsNew,
                 contentDescription = "Power Button",
-                modifier = Modifier
-                    .fillMaxSize(fraction = 0.5f)
-                    .graphicsLayer {
-                        scaleX = iconScale
-                        scaleY = iconScale
-                    }
+                modifier = iconModifier
             )
         }
     }
+}
+
+@Composable
+fun PowerButtonOverlay(
+    onConnectClick: () -> Unit,
+    isConnected: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val buttonDiameterDp = with(density) {
+        (LocalResources.current.displayMetrics.widthPixels * 0.48f).toDp()
+    }
+    Box(
+        modifier = modifier.size(buttonDiameterDp),
+        contentAlignment = Alignment.Center
+    ) {
+        LatchPowerButton(
+            onConnectClick = onConnectClick,
+            isConnected = isConnected,
+            isLandscape = false,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
+}
+
+@Composable
+fun LandscapePowerButton(
+    modifier: Modifier = Modifier,
+    onConnectClick: () -> Unit,
+    isConnected: Boolean
+) {
+    LatchPowerButton(
+        onConnectClick = onConnectClick,
+        isConnected = isConnected,
+        isLandscape = true,
+        modifier = modifier
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

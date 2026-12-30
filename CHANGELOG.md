@@ -6,6 +6,27 @@ that release's body, so a release is only as good as its entry in this file. Add
 the section in the same commit that bumps the version; the release job fails
 before it builds anything if the section is missing.
 
+## 1.5.2
+
+Native desktop release for Linux and Windows, Android login validation, and updated one-line installers.
+
+### What's new
+
+- **Native Desktop (no JVM)**: Linux (`~20 MB` `.tar.gz`, down from ~79 MB) and Windows (`~15 MB` `LatchSetup.msi`, down from ~75 MB) now ship as self-contained Kotlin/Native builds using SDL3 + Skia.
+- **One-line installers & updaters**: updated `install.sh` (Linux desktop), added `install.ps1` (Windows PowerShell) and `cli.sh` (Linux CLI APT/DNF). Re-running checks installed version, verifies `SHA256SUMS`, skips download if up to date, and cleans stale files from older JVM installs.
+- **Windows**: native captive-portal and IP-change network signals for faster recovery.
+- **Android**: validates credentials against the account portal when online before saving, allows opening the Manage Account screen over any internet connection, and routes account requests outside captive-portal process binding.
+
+### What's fixed
+
+- **Portal security**: strict portal host/redirect checks and bounded reads on account requests.
+- **Reliability**: health recovery relatch, refused-login retry handling, past-day session sync, database close race fix, and Linux Wi-Fi name parsing.
+- **Desktop**: deduplicated native source sets, removed the legacy JVM desktop target, improved stats history charts, scrollbars, and sheet expansion.
+
+### Platform availability
+
+Full release includes Linux Desktop (`.tar.gz`), Windows Desktop (`LatchSetup.msi`), and CLI (`.deb`, `.rpm`, `.tar.gz`, `.zip`) with `SHA256SUMS`. macOS is coming soon.
+
 ## 1.5.1
 
 - Fix Windows clipping and display scaling.

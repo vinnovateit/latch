@@ -72,6 +72,12 @@ case "$url" in
         cat "$STUB_RELEASES" ;;
     *'/releases?per_page=100&page=2')
         if [ -n "${STUB_PAGE2:-}" ]; then cat "$STUB_PAGE2"; else echo '[]'; fi ;;
+    */SHA256SUMS)
+        if [ -n "${STUB_SUMS:-}" ]; then
+            if [ -n "$out" ]; then cp "$STUB_SUMS" "$out"; else cat "$STUB_SUMS"; fi
+        else
+            exit 22
+        fi ;;
     https://api.github.com/*) exit 22 ;;
     *)
         if [ "$head" -eq 1 ]; then
@@ -111,6 +117,7 @@ install_case() {
     mkdir -p "$root/$name"
     status=0
     env -i PATH="$root/stubs:$PATH" HOME="$root/$name" \
+        LATCH_INSTALL_MODE=user \
         STUB_LOG="$root/$name.urls" STUB_TARBALL="$fixture" "$@" \
         sh "$repo_root/install.sh" >"$root/$name.out" 2>&1 || status=$?
 }
@@ -181,6 +188,39 @@ install_case local LATCH_LOCAL_TAR="$fixture"
 require_installed local
 [ ! -e "$root/local.urls" ] || fail "local: LATCH_LOCAL_TAR still downloaded"
 echo "ok: LATCH_LOCAL_TAR installs without downloading"
+
+# Re-running against the same version skips download.
+install_case uptodate STUB_API="$root/api.json"
+require_installed uptodate
+require_downloaded uptodate
+[ "$(cat "$root/uptodate/.local/share/latch/.version")" = "9.8.7" ] || fail "uptodate: .version missing"
+rm -f "$root/uptodate.urls"
+install_case uptodate STUB_API="$root/api.json"
+[ "$status" -eq 0 ] || { cat "$root/uptodate.out" >&2; fail "uptodate: re-run exited $status"; }
+[ ! -e "$root/uptodate.urls" ] || fail "uptodate: re-run downloaded again"
+echo "ok: re-run skips downloading when already up to date"
+
+# Upgrading atomically removes stale files left by older installs (e.g. JVM lib/runtime).
+mkdir -p "$root/upgrade/.local/share/latch/lib/runtime"
+touch "$root/upgrade/.local/share/latch/lib/runtime/stale-jvm-file"
+printf '1.0.0\n' > "$root/upgrade/.local/share/latch/.version"
+install_case upgrade STUB_API="$root/api.json"
+require_installed upgrade
+[ ! -e "$root/upgrade/.local/share/latch/lib/runtime" ] || fail "upgrade: stale JVM files were left behind"
+echo "ok: upgrade removes stale files from older installs"
+
+# Verify checksum mismatch aborts before touching the install.
+printf '0000000000000000000000000000000000000000000000000000000000000000  latch-9.8.7-linux-x64.tar.gz\n' > "$root/bad.sums"
+install_case badsum STUB_API="$root/api.json" STUB_SUMS="$root/bad.sums"
+[ "$status" -ne 0 ] || fail "badsum: install.sh accepted a mismatched checksum"
+[ ! -e "$root/badsum/.local/share/latch/bin/Latch" ] || fail "badsum: installed despite checksum mismatch"
+echo "ok: aborts when SHA256SUMS does not match"
+
+# Verify valid checksum succeeds.
+printf '%s  latch-9.8.7-linux-x64.tar.gz\n' "$(sha256sum "$fixture" | awk '{print $1}')" > "$root/good.sums"
+install_case goodsum STUB_API="$root/api.json" STUB_SUMS="$root/good.sums"
+require_installed goodsum
+echo "ok: verifies matching SHA256SUMS checksum"
 
 if grep -n '1\.3\.8' "$repo_root/install.sh"; then
     fail "install.sh still names a fixed release version"

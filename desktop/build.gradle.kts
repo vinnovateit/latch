@@ -1,5 +1,3 @@
-import org.jetbrains.compose.desktop.application.dsl.TargetFormat
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.io.*
 import java.util.zip.Deflater
 import java.util.zip.GZIPInputStream
@@ -15,13 +13,9 @@ plugins {
     alias(libs.plugins.compose.desktop.native.bridge)
 }
 
-// Native desktop app (SDL3 + Skia) on Linux and Windows, plus the JVM desktop
-// target used to build and package the macOS app bundle (.dmg).
+// Native desktop app (SDL3 + Skia) on Linux and Windows. There is no JVM
+// target: the distributables are the native executables below.
 kotlin {
-    jvm("desktop") {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
-    }
-
     linuxX64 {
         binaries.all {
             // platform.posix asks for libcrypt.so.1, which this binary never
@@ -39,9 +33,6 @@ kotlin {
     }
 
     sourceSets {
-        val desktopMain by getting
-        val desktopTest by getting
-
         commonMain.dependencies {
             implementation(project(":core"))
 
@@ -55,8 +46,7 @@ kotlin {
             implementation("org.jetbrains.compose.components:components-resources:${composeDesktopNative.compose}")
 
             // material-kolor ships no native klib; the native source sets
-            // provide the symbols Latch's theme calls, while desktopMain uses
-            // material-kolor on JVM.
+            // provide the symbols Latch's theme calls.
             implementation(libs.lifecycle.viewmodel.mp)
             implementation(libs.lifecycle.viewmodel.compose.mp)
             implementation(libs.lifecycle.runtime.compose.mp)
@@ -64,18 +54,21 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
 
-        desktopMain.dependencies {
-            implementation(compose.desktop.currentOs)
-            implementation(libs.kotlinx.coroutines.swing)
-            implementation(libs.material.kolor)
-            implementation(libs.jna)
-            implementation(libs.jna.platform)
+        // Shared native implementation (theme/mcu, tray, window control).
+        // Explicit dependsOn: the default hierarchy does not link nativeMain
+        // into these targets here.
+        val nativeMain by creating {
+            dependsOn(commonMain.get())
         }
-
-        desktopTest.dependencies {
-            implementation(kotlin("test"))
-            implementation(compose.desktop.currentOs)
-            implementation(compose.desktop.uiTestJUnit4)
+        nativeMain.dependencies {
+            // SDL3 window/tray symbols used by the shared native sources.
+            implementation("com.bitsycore.compose:desktop-native-window:${composeDesktopNative.version}")
+        }
+        val linuxX64Main by getting {
+            dependsOn(nativeMain)
+        }
+        val mingwX64Main by getting {
+            dependsOn(nativeMain)
         }
 
         linuxX64Main.dependencies {
@@ -86,54 +79,6 @@ kotlin {
             implementation("com.bitsycore.compose:desktop-native-window:${composeDesktopNative.version}")
         }
     }
-}
-
-// Compose Desktop renders through Skia offscreen here; without this the AWT
-// toolkit tries to reach a display server and the tests fail on a CI runner.
-tasks.named<Test>("desktopTest") {
-    systemProperty("java.awt.headless", "true")
-}
-
-val smoke by tasks.registering(JavaExec::class) {
-    group = "verification"
-    description = "Runs the headless platform smoke test."
-    mainClass.set("com.vinnovateit.latch.desktop.SmokeMainKt")
-    classpath = files(
-        layout.buildDirectory.dir("classes/kotlin/desktop/main"),
-        layout.buildDirectory.dir("processedResources/desktop/main"),
-        configurations.named("desktopRuntimeClasspath"),
-    )
-    dependsOn("desktopMainClasses", "assembleDesktopMainResources")
-}
-
-val generateComposePropertiesBin by tasks.registering {
-    val outputFile = project.layout.buildDirectory.file("compose/tmp/checkRuntime/properties.bin")
-    outputs.file(outputFile)
-    doLast {
-        val file = outputFile.get().asFile
-        file.parentFile.mkdirs()
-        val clazz = Class.forName("org.jetbrains.compose.desktop.application.internal.JvmRuntimeProperties")
-        val ctor = clazz.getDeclaredConstructor(Int::class.javaPrimitiveType, Class.forName("java.util.List"))
-        ctor.isAccessible = true
-        val modules = listOf("java.base", "java.desktop", "java.logging", "jdk.crypto.ec", "java.management", "java.naming", "jdk.unsupported", "java.instrument")
-        val instance = ctor.newInstance(21, modules)
-        val fos = FileOutputStream(file)
-        val oos = ObjectOutputStream(fos)
-        try {
-            oos.writeObject(instance)
-        } finally {
-            oos.close()
-            fos.close()
-        }
-    }
-}
-
-tasks.matching { it.name == "checkRuntime" }.configureEach {
-    enabled = false
-}
-
-tasks.matching { it.name == "createRuntimeImage" || it.name == "createReleaseRuntimeImage" }.configureEach {
-    dependsOn(generateComposePropertiesBin)
 }
 
 configurations.matching { it.name.contains("mingwX64", ignoreCase = true) }.configureEach {
@@ -179,57 +124,7 @@ tasks.configureEach {
         )
     ) dependsOn(generateDesktopIcons)
 }
-tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
-    dependsOn(generateDesktopIcons)
-}
-
 compose.desktop {
-    application {
-        mainClass = "com.vinnovateit.latch.desktop.MainKt"
-
-        jvmArgs += listOf(
-            "-Xms32m",
-            "-Xmx256m",
-            "-XX:MetaspaceSize=96m",
-            "-XX:MaxMetaspaceSize=256m",
-            "-Dfile.encoding=UTF-8",
-        )
-
-        // ProGuard is disabled for Desktop builds to prevent JVM stackmap
-        // verification errors (VerifyError) and keep SmokeMainKt available for
-        // release image qualification.
-        buildTypes.release.proguard {
-            isEnabled.set(false)
-        }
-
-        nativeDistributions {
-            targetFormats(TargetFormat.Dmg)
-            packageName = "Latch"
-            packageVersion = latchVersion
-            description = "Auto-login for VIT hostel Wi-Fi"
-            vendor = "VinnovateIT"
-            copyright = "(c) 2026 VinnovateIT"
-
-            modules("java.management", "java.naming", "jdk.unsupported", "java.instrument")
-
-            macOS {
-                bundleID = "com.vinnovateit.latch"
-                dockName = "Latch"
-                appCategory = "public.app-category.utilities"
-                iconFile.set(generatedIconDir.map { it.file("latch.icns") })
-                minimumSystemVersion = "12.0"
-                infoPlist {
-                    extraKeysRawXml = """
-                        <key>NSLocationUsageDescription</key>
-                        <string>Latch reads the name of your Wi-Fi network so that it only signs in on VIT Wi-Fi. macOS treats the network name as location information.</string>
-                        <key>NSLocationWhenInUseUsageDescription</key>
-                        <string>Latch reads the name of your Wi-Fi network so that it only signs in on VIT Wi-Fi. macOS treats the network name as location information.</string>
-                    """.trimIndent()
-                }
-            }
-        }
-    }
-
     native {
         entryPoint = "com.vinnovateit.latch.desktop.main"
         icon {

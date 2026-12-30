@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -36,6 +38,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -200,7 +204,9 @@ fun StatsScreen(
   onBackPressed: () -> Unit = {},
   onNavigateToHistory: () -> Unit = {},
   onNavigateToPortalAccount: () -> Unit = {},
-  statsViewModel: StatsViewModel = viewModel()
+  statsViewModel: StatsViewModel = viewModel(),
+  lazyListState: LazyListState = rememberLazyListState(),
+  topAppBarState: TopAppBarState = rememberTopAppBarState()
 ) {
   val sessionToShow by statsViewModel.sessionToShow.collectAsStateWithLifecycle()
   val portalHistory by statsViewModel.portalHistory.collectAsStateWithLifecycle()
@@ -210,7 +216,7 @@ fun StatsScreen(
   val speedUnits by SettingsManager.speedUnits.collectAsStateWithLifecycle()
   var showAllSessions by remember { mutableStateOf(false) }
 
-  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+  val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(topAppBarState)
 
   BoxWithConstraints(modifier = modifier.fillMaxSize()) {
     val isPortrait = maxHeight > maxWidth
@@ -269,7 +275,8 @@ fun StatsScreen(
             addSpacer = true,
             contentPadding = PaddingValues(top = 16.dp),
             onNavigateToHistory = onNavigateToHistory,
-            statsViewModel = statsViewModel
+            statsViewModel = statsViewModel,
+            lazyListState = lazyListState
           )
         }
       }
@@ -301,7 +308,8 @@ fun StatsScreen(
           showAllSessions = showAllSessions,
           onToggleShowAll = { showAllSessions = !showAllSessions },
           onNavigateToHistory = onNavigateToHistory,
-          statsViewModel = statsViewModel
+          statsViewModel = statsViewModel,
+          lazyListState = lazyListState
         )
       }
     }
